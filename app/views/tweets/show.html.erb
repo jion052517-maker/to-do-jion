@@ -1,0 +1,14 @@
+<h1>投稿詳細</h1>
+
+<p><strong>Goal：</strong><%= @tweet.goal %></p>
+<p><strong>日時：</strong><%= @tweet.date&.strftime("%Y/%m/%d %H:%M") %></p>
+<p><strong>やった時間：</strong><%= @tweet.time %></p>
+<p><strong>感想：</strong><%= @tweet.memo %></p>
+
+
+<%= link_to "編集する", edit_tweet_path(@tweet) %>
+<%= link_to "投稿一覧に戻る", tweets_path %>
+
+<%= button_to "削除する", tweet_path(@tweet),
+    method: :delete,
+    data: { turbo_confirm: "本当に削除しますか？" } %>

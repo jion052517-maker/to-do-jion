@@ -1,0 +1,34 @@
+<h1>投稿編集</h1>
+
+<%= form_with model: @tweet do |form| %>
+  <div>
+    <%= form.label :goal, "goal" %>
+    <%= form.text_area :goal %>
+  </div>
+
+   <div>
+    <%= form.label :date, "日時" %>
+    <%= form.text_area :date %>
+  </div>
+
+  <div>
+    <%= form.label :start_time, "予定日時" %>
+    <%= form.datetime_local_field :start_time %>
+  </div>
+
+   <div>
+    <%= form.label :time, "やった時間" %>
+    <%= form.text_area :time %>
+  </div>
+
+   <div>
+    <%= form.label :memo, "感想" %>
+    <%= form.text_area :memo %>
+  </div>
+
+ <div>
+    <%= form.submit "更新する" %>
+  </div>
+<% end %>
+
+<%= link_to "投稿詳細に戻る", tweet_path(@tweet) %>

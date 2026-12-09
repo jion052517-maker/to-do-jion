@@ -1,0 +1,103 @@
+<style>
+  .dashboard {
+    display: grid;
+    grid-template-columns: 3fr 2fr;  /* 左：右 = 3：2 */
+    gap: 24px;
+    max-width: 1100px;
+    margin: 16px auto;
+    padding: 0 16px;
+    align-items: start;
+  }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 18px; margin: 0 0 12px; border-left: 4px solid #4a90e2; padding-left: 8px; }
+
+  .todo-list { list-style: none; padding: 0; margin: 0; }
+  .todo-list li { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
+  .todo-list a { color: #333; text-decoration: none; }
+  .todo-list a:hover { text-decoration: underline; }
+
+  .task { padding: 6px 0; border-bottom: 1px solid #eee; }
+  .date { color: #888; font-size: 13px; margin-right: 8px; }
+  .empty { color: #aaa; font-size: 14px; }
+
+  .goal-input { width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; padding: 8px; font-size: 14px; font-family: inherit; resize: vertical; }
+  .goal-input:focus { outline: none; border-color: #4a90e2; }
+  .goal-save { width: 100%; padding: 10px; margin-bottom: 16px; background: #4a90e2; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+  .goal-save:hover { opacity: 0.9; }
+</style>
+
+<h1>投稿一覧</h1>
+
+<div class="toolbar">
+  <%= link_to "＋新規投稿", new_tweet_path, class: "btn" %>
+  <% if user_signed_in? %>
+    <%= link_to "マイページへ", user_path(current_user.id), class: "btn" %>
+  <% end %>
+</div>
+
+<div class="dashboard">
+  <!-- ===== 左カラム ===== -->
+  <div class="left">
+    <section class="card">
+      <h2>ToDoリスト</h2>
+
+      <ul class="todo-list">
+        <% @tweets.each do |tweet| %>
+          <li>
+            <input type="checkbox">
+            <%= link_to (tweet.goal.presence || "（無題）"), tweet_path(tweet) %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>タスク</h2>
+      <% tasks = @tweets.select { |t| t.start_time.present? }.sort_by(&:start_time) %>
+
+      <% if tasks.empty? %>
+        <p class="empty">予定日時が入った投稿はまだありません</p>
+      <% end %>
+
+      <% tasks.each do |t| %>
+        <div class="task">
+          <span class="date"><%= t.start_time.strftime("%m/%d %H:%M") %></span>
+          <%= link_to (t.goal.presence || "（無題）"), tweet_path(t) %>
+        </div>
+      <% end %>
+    </section>
+  </div>
+
+  <!-- ===== 右カラム ===== -->
+  <div class="right">
+    <% if @goal %>
+      <%= form_with model: @goal, url: goal_path, method: :patch do |f| %>
+        <section class="card">
+          <h2>今週の目標</h2>
+          <%= f.text_area :week, rows: 2, class: "goal-input", placeholder: "今週の目標を書く" %>
+        </section>
+        <section class="card">
+          <h2>今月の目標</h2>
+          <%= f.text_area :month, rows: 2, class: "goal-input", placeholder: "今月の目標を書く" %>
+        </section>
+        <section class="card">
+          <h2>今年の目標</h2>
+          <%= f.text_area :year, rows: 2, class: "goal-input", placeholder: "今年の目標を書く" %>
+        </section>
+        <%= f.submit "目標を保存", class: "goal-save" %>
+      <% end %>
+    <% end %>
+
+    <section class="card">
+      <h2>カレンダー</h2>
+      <%= link_to "＋予定を追加", new_tweet_path %>
+
+      <%= month_calendar events: @calendar_tweets do |date, tweets| %>
+        <div class="day"><%= date.day %></div>
+        <% tweets.each do |tweet| %>
+          <div class="event"><%= link_to (tweet.goal.presence || "予定"), tweet_path(tweet) %></div>
+        <% end %>
+      <% end %>
+    </section>
+  </div>
+</div>

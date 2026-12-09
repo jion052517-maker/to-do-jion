@@ -1,0 +1,52 @@
+<h1>新規投稿</h1>
+
+<%= form_with model: @tweet do |f| %>
+ <div class="field">
+    <%= f.label :goal %>
+    <%= f.text_field :goal, :size => 30 %>
+
+ <h5>総合評価</h5>
+     <div class="post_form">
+        <%= f.radio_button :overall, 5 ,id: 'star1'%>
+        <label for="star1"><span class="text">最高</span>★</label>
+    
+        <%= f.radio_button :overall, 4 ,id: 'star2'%>
+        <label for="star2"><span class="text">良い</span>★</label>
+    
+        <%= f.radio_button :overall, 3 ,id: 'star3'%>
+        <label for="star3"><span class="text">普通</span>★</label>
+    
+        <%= f.radio_button :overall, 2 ,id: 'star4'%>
+        <label for="star4"><span class="text">悪い</span>★</label>
+    
+        <%= f.radio_button :overall, 1 ,id: 'star5'%>
+        <label for="star5"><span class="text">最悪</span>★</label>
+     </div>   
+
+    
+
+
+
+</div>
+<div class="field">
+    <%= f.label :日時 %>
+    <%= f.datetime_local_field :date, :size => 10 %>
+  </div>
+
+  <%= f.label :start_time, "予定日時" %>
+<%= f.datetime_local_field :start_time %>
+
+
+ <div class="field">
+    <%= f.label :やった時間  %>
+    <%= f.number_field :time, :size => 10 %>
+  </div>
+
+<div class="field">
+    <%= f.label :感想  %>
+    <%= f.text_area :memo, :size => "30x2" %>
+  </div>
+  <div>
+    <%= f.submit "Tweetする" %>
+  </div>
+<% end %>

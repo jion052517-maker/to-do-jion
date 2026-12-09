@@ -1,0 +1,21 @@
+<h1>マイページ</h1>
+
+<p>名前：<%= @user.name %></p>
+<p>メールアドレス：<%= @user.email %></p>
+<p>プロフィール：<%= @user.profile %></p>
+
+<% if user_signed_in? && current_user.id == @user.id %>
+  <%= link_to "アカウントを編集する", edit_user_registration_path %>
+<% end %>
+
+<h2>投稿一覧</h2>
+
+<% @user.tweets.each do |t| %>
+  <div>
+    <p>Goal：<%= t.goal %></p>
+    <p>日時：<%= t.date&.strftime("%Y/%m/%d %H:%M") %></p>
+    <p>やった時間：<%= t.time %></p>
+    <p>感想：<%= t.memo %></p>
+    <%= link_to "詳細", tweet_path(t) %>
+  </div>
+<% end %>

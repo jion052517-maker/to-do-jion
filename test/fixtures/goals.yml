@@ -1,0 +1,13 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  week: MyText
+  month: MyText
+  year: MyText
+
+two:
+  user: two
+  week: MyText
+  month: MyText
+  year: MyText
