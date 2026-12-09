@@ -9,8 +9,8 @@ test:
   adapter: test
 
 production:
-  adapter: solid_cable
-  connects_to:
+  adapter: async
+    connects_to:
     database:
       writing: cable
   polling_interval: 0.1.seconds
