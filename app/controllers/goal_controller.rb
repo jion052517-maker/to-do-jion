@@ -1,4 +1,4 @@
-class GoalsController < ApplicationController
+class GoalController < ApplicationController
   before_action :authenticate_user!
 
   def update
