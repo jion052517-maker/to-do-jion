@@ -1,0 +1,25 @@
+<h1>カレンダー</h1>
+
+<%= month_calendar events: @calendar_tweets do |date, tweets| %>
+  <%= link_to date.day, calendar_path(date: date, start_date: date) %>
+  <% tweets.each do |tweet| %>
+    <div class="event"><%= tweet.goal.presence || "予定" %></div>
+  <% end %>
+<% end %>
+
+<section class="card">
+  <h2><%= @date.strftime("%-m月%-d日") %>の予定・ToDo</h2>
+  <% if @day_tweets.empty? %>
+    <p class="empty">この日の予定はまだありません</p>
+  <% end %>
+  <% @day_tweets.each do |t| %>
+    <div><%= t.start_time.strftime("%H:%M") %> <%= link_to t.goal, edit_tweet_path(t) %></div>
+  <% end %>
+
+  <%= form_with model: Tweet.new, url: tweets_path do |f| %>
+    <%= f.text_field :goal, placeholder: "＋ この日に予定を書く", required: true %>
+    <%= f.datetime_local_field :start_time, value: @date.to_time.change(hour: 9).strftime("%Y-%m-%dT%H:%M") %>
+    <%= f.submit "追加" %>
+  <% end %>
+</section><h1>Calendars#show</h1>
+<p>Find me in app/views/calendars/show.html.erb</p>

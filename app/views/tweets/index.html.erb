@@ -1,103 +1,185 @@
+<%# app/views/tweets/index.html.erb — マイページ（見開きノート） %>
+
 <style>
-  .dashboard {
+  .spread {
+    --line: 34px;
+    --rule: #e6e6e3;
+    --ink: #34466b;
+    --sub: #8a8a86;
+    --green: #8cbf6e;
     display: grid;
-    grid-template-columns: 3fr 2fr;  /* 左：右 = 3：2 */
-    gap: 24px;
-    max-width: 1100px;
-    margin: 16px auto;
-    padding: 0 16px;
-    align-items: start;
+    grid-template-columns: 1fr 1fr;
+    max-width: 1040px;
+    margin: 8px auto 40px;
+    background: #fffef9;
+    border: 1px solid #eeeeea;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
   }
-  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-  .card h2 { font-size: 18px; margin: 0 0 12px; border-left: 4px solid #4a90e2; padding-left: 8px; }
+  .spread .page {
+    min-height: calc(var(--line) * 17);
+    padding: 0 22px var(--line);
+    line-height: var(--line);
+    color: #3b3b3b;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+  }
+  .spread .page.l { border-right: 2px solid #dcdcd8; }
+  .spread .page.r { padding-top: var(--line); }
+  .spread .date { margin: 0; height: var(--line); font-size: 14px; font-weight: bold; text-align: center; }
 
-  .todo-list { list-style: none; padding: 0; margin: 0; }
-  .todo-list li { padding: 8px 0; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
-  .todo-list a { color: #333; text-decoration: none; }
-  .todo-list a:hover { text-decoration: underline; }
+  .spread h2 {
+    display: flex; align-items: center; gap: 6px;
+    width: fit-content; height: var(--line); margin: 0; padding: 0 6px 0 2px;
+    font-size: 17px; font-weight: 500; color: var(--ink);
+    background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 80%, transparent 80%);
+  }
+  .spread h2 svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .spread h2 ~ h2 { margin-top: var(--line); }
+  .spread .page.l h2:nth-of-type(1) { --marker: rgba(255, 228, 120, 0.55); }
+  .spread .page.l h2:nth-of-type(2) { --marker: rgba(168, 214, 150, 0.55); }
+  .spread .page.l h2:nth-of-type(3) { --marker: rgba(240, 180, 192, 0.5); }
+  .spread .page.r h2:nth-of-type(1) { --marker: rgba(240, 180, 192, 0.5); }
+  .spread .page.r h2:nth-of-type(2) { --marker: rgba(160, 200, 230, 0.5); }
 
-  .task { padding: 6px 0; border-bottom: 1px solid #eee; }
-  .date { color: #888; font-size: 13px; margin-right: 8px; }
-  .empty { color: #aaa; font-size: 14px; }
+  .spread .empty { margin: 0; height: var(--line); font-size: 13px; color: var(--sub); }
+  .spread ul { margin: 0; padding: 0; list-style: none; }
+  .spread li { display: flex; align-items: center; gap: 8px; height: var(--line); font-size: 15px; }
+  .spread li a { color: inherit; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .spread li a:hover { color: var(--green); }
+  .spread li form { display: inline; margin: 0; }
+  .spread .check { padding: 0; font-size: 18px; line-height: 1; color: #6f9a74; background: none; border: none; cursor: pointer; }
+  .spread .stars { font-size: 12px; color: #e6b84c; }
+  .spread .when { min-width: 74px; font-size: 12px; color: var(--sub); }
 
-  .goal-input { width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; padding: 8px; font-size: 14px; font-family: inherit; resize: vertical; }
-  .goal-input:focus { outline: none; border-color: #4a90e2; }
-  .goal-save { width: 100%; padding: 10px; margin-bottom: 16px; background: #4a90e2; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
-  .goal-save:hover { opacity: 0.9; }
+  .spread li.p3 a { font-weight: bold; background: linear-gradient(transparent 55%, rgba(255, 190, 200, 0.55) 55%, rgba(255, 190, 200, 0.55) 80%, transparent 80%); }
+  .spread li.p2 a { font-weight: 500; }
+  .spread li.done a { font-weight: normal; color: var(--sub); text-decoration: line-through; background: none; }
+
+  .spread .add-row { display: flex; align-items: center; gap: 8px; height: var(--line); }
+  .spread input[type="text"], .spread input[type="datetime-local"], .spread textarea {
+    min-width: 0; padding: 0 2px; font: inherit; font-size: 14px; line-height: var(--line);
+    color: #3b3b3b; background: transparent; border: none; outline: none;
+  }
+  .spread .add-row input[type="text"] { flex: 1; height: calc(var(--line) - 2px); }
+  .spread input[type="datetime-local"] { height: calc(var(--line) - 2px); font-size: 12px; color: var(--sub); }
+  .spread input::placeholder, .spread textarea::placeholder { color: #b5b5b0; }
+  .spread input:focus, .spread textarea:focus { background: rgba(140, 191, 110, 0.08); }
+  .spread textarea { display: block; width: 100%; resize: vertical; }
+
+  .spread .star-pick { display: inline-flex; flex-direction: row-reverse; flex-shrink: 0; }
+  .spread .star-pick input { display: none; }
+  .spread .star-pick label { padding: 0 1px; font-size: 17px; color: #d9d9d3; cursor: pointer; }
+  .spread .star-pick label:hover, .spread .star-pick label:hover ~ label, .spread .star-pick input:checked ~ label { color: #e6b84c; }
+
+  .spread input[type="submit"] {
+    height: 24px; padding: 0 12px; font: inherit; font-size: 12px; line-height: 24px;
+    color: #fff; background: var(--green); border: none; border-radius: 999px; cursor: pointer;
+  }
+  .spread input[type="submit"]:hover { background: #76a95a; }
+  .spread .memo-form input[type="submit"], .spread .goal-form input[type="submit"] { display: block; margin: 5px 0 5px auto; }
+
+  .spread .goal-form { display: grid; grid-template-columns: 40px 1fr; column-gap: 6px; }
+  .spread .goal-form label { font-size: 13px; color: var(--sub); }
+  .spread .goal-form input[type="submit"] { grid-column: 1 / -1; }
+
+  @media (max-width: 760px) {
+    .spread { grid-template-columns: 1fr; }
+    .spread .page.l { border-right: none; border-bottom: 2px solid #dcdcd8; }
+    .spread .page.r { padding-top: 0; }
+  }
 </style>
 
-<h1>投稿一覧</h1>
+<div class="spread">
+  <section class="page l">
+    <p class="date">
+      Date <%= @today.strftime("%-m / %-d") %>（<%= %w(日 月 火 水 木 金 土)[@today.wday] %>）
+    </p>
 
-<div class="toolbar">
-  <%= link_to "＋新規投稿", new_tweet_path, class: "btn" %>
-  <% if user_signed_in? %>
-    <%= link_to "マイページへ", user_path(current_user.id), class: "btn" %>
-  <% end %>
-</div>
-
-<div class="dashboard">
-  <!-- ===== 左カラム ===== -->
-  <div class="left">
-    <section class="card">
-      <h2>ToDoリスト</h2>
-
-      <ul class="todo-list">
-        <% @tweets.each do |tweet| %>
-          <li>
-            <input type="checkbox">
-            <%= link_to (tweet.goal.presence || "（無題）"), tweet_path(tweet) %>
-          </li>
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><path d="M3 10h15M7.5 3v4M13.5 3v4M14 21l6.5-6.5 1.5 1.5L15.5 22.5H14z"/></svg>
+      今日のToDo
+    </h2>
+    <% if @todos.empty? %>
+      <p class="empty">今日のToDoはまだありません</p>
+    <% end %>
+    <ul class="todo-list">
+      <% @todos.each do |t| %>
+        <li class="<%= 'done' if t.done %> p<%= t.overall.to_i %>">
+          <%= button_to (t.done ? "☑" : "☐"), toggle_tweet_path(t), method: :patch, class: "check" %>
+          <%= link_to (t.goal.presence || "（無題）"), edit_tweet_path(t) %>
+          <% if t.overall.to_i > 0 %>
+            <span class="stars"><%= "★" * t.overall %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= form_with model: Tweet.new, url: tweets_path, class: "add-row" do |f| %>
+      <%= f.text_field :goal, placeholder: "＋ 新しいToDoを書く", required: true %>
+      <span class="star-pick" title="優先度">
+        <% [3, 2, 1].each do |n| %>
+          <%= f.radio_button :overall, n, id: "todo_star_#{n}" %>
+          <%= label_tag "todo_star_#{n}", "★", title: "優先度 #{n}" %>
         <% end %>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2>タスク</h2>
-      <% tasks = @tweets.select { |t| t.start_time.present? }.sort_by(&:start_time) %>
-
-      <% if tasks.empty? %>
-        <p class="empty">予定日時が入った投稿はまだありません</p>
-      <% end %>
-
-      <% tasks.each do |t| %>
-        <div class="task">
-          <span class="date"><%= t.start_time.strftime("%m/%d %H:%M") %></span>
-          <%= link_to (t.goal.presence || "（無題）"), tweet_path(t) %>
-        </div>
-      <% end %>
-    </section>
-  </div>
-
-  <!-- ===== 右カラム ===== -->
-  <div class="right">
-    <% if @goal %>
-      <%= form_with model: @goal, url: goal_path, method: :patch do |f| %>
-        <section class="card">
-          <h2>今週の目標</h2>
-          <%= f.text_area :week, rows: 2, class: "goal-input", placeholder: "今週の目標を書く" %>
-        </section>
-        <section class="card">
-          <h2>今月の目標</h2>
-          <%= f.text_area :month, rows: 2, class: "goal-input", placeholder: "今月の目標を書く" %>
-        </section>
-        <section class="card">
-          <h2>今年の目標</h2>
-          <%= f.text_area :year, rows: 2, class: "goal-input", placeholder: "今年の目標を書く" %>
-        </section>
-        <%= f.submit "目標を保存", class: "goal-save" %>
-      <% end %>
+      </span>
+      <%= f.submit "追加" %>
     <% end %>
 
-    <section class="card">
-      <h2>カレンダー</h2>
-      <%= link_to "＋予定を追加", new_tweet_path %>
-
-      <%= month_calendar events: @calendar_tweets do |date, tweets| %>
-        <div class="day"><%= date.day %></div>
-        <% tweets.each do |tweet| %>
-          <div class="event"><%= link_to (tweet.goal.presence || "予定"), tweet_path(tweet) %></div>
-        <% end %>
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5.5-6"/></svg>
+      タスク
+    </h2>
+    <% if @tasks.empty? %>
+      <p class="empty">これからのタスクはまだありません</p>
+    <% end %>
+    <ul class="task-list">
+      <% @tasks.each do |t| %>
+        <li class="p<%= t.overall.to_i %>">
+          <span class="when"><%= t.start_time.strftime("%-m/%-d %H:%M") %></span>
+          <%= link_to (t.goal.presence || "（無題）"), edit_tweet_path(t) %>
+          <% if t.overall.to_i > 0 %>
+            <span class="stars"><%= "★" * t.overall %></span>
+          <% end %>
+        </li>
       <% end %>
-    </section>
-  </div>
+    </ul>
+    <%= form_with model: Tweet.new, url: tweets_path, class: "add-row" do |f| %>
+      <%= f.text_field :goal, placeholder: "＋ タスクを書く", required: true %>
+      <%= f.datetime_local_field :start_time, required: true %>
+      <span class="star-pick" title="優先度">
+        <% [3, 2, 1].each do |n| %>
+          <%= f.radio_button :overall, n, id: "task_star_#{n}" %>
+          <%= label_tag "task_star_#{n}", "★", title: "優先度 #{n}" %>
+        <% end %>
+      </span>
+      <%= f.submit "追加" %>
+    <% end %>
+
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 17.5V10l3-4 3 4v7.5M9 10h6M12 13v4.5"/></svg>
+      メモ
+    </h2>
+    <%= form_with model: @memo, class: "memo-form" do |f| %>
+      <%= f.hidden_field :date %>
+      <%= f.text_area :body, placeholder: "今日気づいたこと、明日やること…", rows: 4 %>
+      <%= f.submit "メモを保存" %>
+    <% end %>
+  </section>
+
+  <section class="page r">
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-2 1-3.5 3.5-.5 3.5-2 1-7-7 1-2 3.5-.5L13.5 5.5z"/><path d="M8 16l-4.5 4.5"/></svg>
+      目標
+    </h2>
+    <%= form_with model: @goal, url: goal_path, method: :patch, class: "goal-form" do |f| %>
+      <label>今週</label> <%= f.text_area :week,  placeholder: "今週の目標を書く",  rows: 2 %>
+      <label>今月</label> <%= f.text_area :month, placeholder: "今月の目標を書く", rows: 2 %>
+      <label>今年</label> <%= f.text_area :year,  placeholder: "今年の目標を書く", rows: 2 %>
+      <%= f.submit "目標を保存" %>
+    <% end %>
+
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>
+      予定
+    </h2>
+    <p class="empty">カレンダーページを作ったら、ここに今日の予定が出ます</p>
+  </section>
 </div>

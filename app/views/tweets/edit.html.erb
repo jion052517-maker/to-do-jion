@@ -1,34 +1,182 @@
-<h1>投稿編集</h1>
+<%# app/views/tweets/edit.html.erb — ToDo・タスクの編集（ノート風） %>
 
-<%= form_with model: @tweet do |form| %>
-  <div>
-    <%= form.label :goal, "goal" %>
-    <%= form.text_area :goal %>
+<style>
+  .edit-page { display: flex; justify-content: center; padding: 24px 16px 60px; }
+
+  /* 表紙（ログイン画面と同じノート） */
+  .edit-note {
+    position: relative;
+    width: min(560px, 94vw);
+    padding: 70px 30px 40px 64px;
+    background: #cfe4b9;
+    border-radius: 4px 8px 8px 4px;
+  }
+  .edit-note::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 26px;
+    background: #a9d18f; border-radius: 4px 0 0 4px;
+  }
+
+  /* 紙（罫線つき） */
+  .edit-paper {
+    --line: 34px;
+    position: relative;
+    padding: 30px 24px 20px;
+    line-height: var(--line);
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px),
+        #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line)) 0 30px / 100% calc(100% - 50px) no-repeat,
+      #fffef9;
+    border-radius: 4px;
+  }
+
+  /* 「編集」のラベルとマスキングテープ */
+  .edit-tag {
+    position: absolute; top: -16px; left: 8px; margin: 0; padding: 4px 12px;
+    font-size: 15px; font-weight: bold; line-height: 1.6;
+    background: #fff; border: 1px solid #ddd; border-radius: 2px;
+  }
+  .edit-tag::before, .edit-tag::after { content: ""; position: absolute; width: 44px; height: 16px; }
+  .edit-tag::before { top: -8px; left: -18px; background: rgba(240,180,192,.75); transform: rotate(-28deg); }
+  .edit-tag::after { right: -26px; bottom: -8px; background: rgba(190,224,208,.85); transform: rotate(-32deg); }
+
+  /* 1項目 = ラベル＋入力 */
+  .edit-field {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    column-gap: 10px;
+    align-items: start;
+  }
+  .edit-field > label,
+  .edit-field > .edit-label {
+    font-size: 13px;
+    color: #8a8a86;
+  }
+
+  .edit-paper input[type="text"],
+  .edit-paper input[type="datetime-local"],
+  .edit-paper textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0 2px;
+    font: inherit;
+    font-size: 15px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+  .edit-paper input[type="datetime-local"] { height: calc(var(--line) - 2px); }
+  .edit-paper textarea { display: block; resize: vertical; }
+  .edit-paper input:focus,
+  .edit-paper textarea:focus { background: rgba(140, 191, 110, 0.08); }
+
+  /* 優先度の★ */
+  .star-field { display: flex; align-items: center; gap: 10px; height: var(--line); }
+  .star-pick { display: inline-flex; flex-direction: row-reverse; }
+  .star-pick input,
+  .star-none input { display: none; }
+  .star-pick label {
+    padding: 0 2px; font-size: 22px; line-height: 1; color: #d9d9d3; cursor: pointer;
+  }
+  .star-pick label:hover,
+  .star-pick label:hover ~ label,
+  .star-pick input:checked ~ label { color: #e6b84c; }
+  .star-none label {
+    padding: 2px 8px; font-size: 12px; line-height: 1.4; color: #8a8a86;
+    border: 1px solid #ddd; border-radius: 999px; cursor: pointer;
+  }
+  .star-none input:checked + label { color: #fff; background: #b5b5b0; border-color: #b5b5b0; }
+
+  /* ボタンとリンク */
+  .edit-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; line-height: 1.6;
+  }
+  .edit-actions a { font-size: 13px; color: #8a8a86; }
+  .edit-actions a:hover { color: #76a95a; }
+  .edit-paper input[type="submit"] {
+    padding: 8px 26px; font: inherit; font-size: 14px; font-weight: bold; color: #fff;
+    background: #8cbf6e; border: none; border-radius: 999px; cursor: pointer;
+  }
+  .edit-paper input[type="submit"]:hover { background: #76a95a; }
+
+  /* エラー表示 */
+  .edit-errors {
+    margin-bottom: 10px; padding: 6px 12px; font-size: 13px; line-height: 1.6;
+    color: #c62828; background: #fdecec; border-radius: 4px;
+  }
+  .edit-errors ul { margin: 0; padding-left: 1.2em; }
+
+  @media (max-width: 520px) {
+    .edit-note { padding: 60px 14px 30px 40px; }
+    .edit-note::before { width: 18px; }
+    .edit-field { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="edit-page">
+  <div class="edit-note">
+    <div class="edit-paper">
+      <h1 class="edit-tag">編集</h1>
+
+      <%= form_with model: @tweet do |form| %>
+        <% if @tweet.errors.any? %>
+          <div class="edit-errors">
+            <ul>
+              <% @tweet.errors.full_messages.each do |message| %>
+                <li><%= message %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <div class="edit-field">
+          <%= form.label :goal, "やること" %>
+          <%= form.text_area :goal, rows: 1 %>
+        </div>
+
+        <div class="edit-field">
+          <span class="edit-label">優先度</span>
+          <div class="star-field">
+            <span class="star-pick">
+              <% [3, 2, 1].each do |n| %>
+                <%= form.radio_button :overall, n %>
+                <%= form.label "overall_#{n}", "★", title: "優先度 #{n}" %>
+              <% end %>
+            </span>
+            <span class="star-none">
+              <%= form.radio_button :overall, 0, checked: @tweet.overall.to_i.zero? %>
+              <%= form.label :overall_0, "なし" %>
+            </span>
+          </div>
+        </div>
+
+        <div class="edit-field">
+          <%= form.label :start_time, "予定日時" %>
+          <%= form.datetime_local_field :start_time %>
+        </div>
+
+        <div class="edit-field">
+          <%= form.label :date, "日時" %>
+          <%= form.text_area :date, rows: 1 %>
+        </div>
+
+        <div class="edit-field">
+          <%= form.label :time, "やった時間" %>
+          <%= form.text_area :time, rows: 1 %>
+        </div>
+
+        <div class="edit-field">
+          <%= form.label :memo, "感想" %>
+          <%= form.text_area :memo, rows: 3 %>
+        </div>
+
+        <div class="edit-actions">
+          <%= link_to "← マイページに戻る", user_root_path %>
+          <%= form.submit "更新する" %>
+        </div>
+      <% end %>
+    </div>
   </div>
-
-   <div>
-    <%= form.label :date, "日時" %>
-    <%= form.text_area :date %>
-  </div>
-
-  <div>
-    <%= form.label :start_time, "予定日時" %>
-    <%= form.datetime_local_field :start_time %>
-  </div>
-
-   <div>
-    <%= form.label :time, "やった時間" %>
-    <%= form.text_area :time %>
-  </div>
-
-   <div>
-    <%= form.label :memo, "感想" %>
-    <%= form.text_area :memo %>
-  </div>
-
- <div>
-    <%= form.submit "更新する" %>
-  </div>
-<% end %>
-
-<%= link_to "投稿詳細に戻る", tweet_path(@tweet) %>
+</div>

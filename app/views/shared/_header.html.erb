@@ -1,0 +1,10 @@
+<header class="site-header">
+<%= image_tag "header-forest.png", alt: "", class: "site-header__bg" %>
+<%= link_to "ToDoMap", user_root_path, class: "logo" %>
+  <nav class="site-nav">
+    <%= link_to "ホーム",     user_root_path, class: ("current" if controller_name == "tweets") %>
+    <%= link_to "日記",       diaries_path,   class: ("current" if controller_name == "diaries") %>
+    <%= link_to "カレンダー", calendar_path,  class: ("current" if controller_name == "calendars") %>
+    <%= button_to "ログアウト", destroy_user_session_path, method: :delete, class: "logout" %>
+  </nav>
+</header>

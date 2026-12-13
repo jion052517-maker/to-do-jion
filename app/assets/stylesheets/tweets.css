@@ -1,69 +1,320 @@
+/* =========================================================
+   ToDoMap — 淡い森 × ノート風デザイン
+   置き場所: app/assets/stylesheets/todomap.css
+   （stylesheet_link_tag :app で自動的に読み込まれます）
+   ========================================================= */
 
-.tweet_form{
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    width: 300px;
-    margin: 30px;
-  }
-  .name_field{
-    width: 200px;
-    margin-bottom: 30px;
+@import url("https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap");
+
+/* ---------- 色・サイズの変数 ---------- */
+:root {
+  --bg-outer: #f4f5f4;        /* 画面のいちばん外側 */
+  --bg-main: #eaf3f2;         /* メインエリアの淡いミント */
+  --sky: #eef4ec;             /* ヘッダーの空 */
+
+  --cover: #cfe4b9;           /* ノートの表紙 */
+  --spine: #a9d18f;           /* ノートの背（左の帯） */
+  --paper: #fffef9;           /* 紙 */
+  --rule: #e4e4e1;            /* 罫線（うす灰色） */
+
+  --tape-pink: rgba(240, 180, 192, 0.75);
+  --tape-mint: rgba(190, 224, 208, 0.85);
+
+  --text: #3b3b3b;
+  --text-sub: #6f6f6f;
+  --accent: #8cbf6e;          /* ボタン */
+  --accent-dark: #76a95a;
+
+  --header-h: 120px;
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+/* ---------- ベース ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg-outer);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+/* ---------- ヘッダー（森のバナー） ---------- */
+.site-header {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: var(--header-h);
+  padding: 14px 28px;
+  /* 森のイラスト: app/assets/images/header-forest.svg */
+  background: var(--sky) url("/header-forest.svg") center bottom / cover no-repeat;
+  overflow: hidden;
+}
+
+.logo {
+  position: relative;
+  z-index: 1;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #222;
+  text-decoration: none;
+}
+
+.site-nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.site-nav a {
+  padding: 4px 14px;
+  font-size: 0.85rem;
+  color: var(--text);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  transition: background 0.2s;
+}
+
+.site-nav a:hover {
+  background: #fff;
+}
+
+/* ---------- メインエリア ---------- */
+main {
+  flex: 1;
+  background: var(--bg-main);
+  padding: 40px 16px 60px;
+}
+
+/* フラッシュメッセージ */
+.notice,
+.alert {
+  max-width: 420px;
+  margin: 0 auto 20px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  text-align: center;
+  background: var(--paper);
+  border-radius: 6px;
+}
+
+.notice { border-left: 4px solid #a5d6a7; }
+.alert  { border-left: 4px solid #ef9a9a; }
+
+/* ---------- ログイン画面：ノート ---------- */
+.auth-page {
+  display: flex;
+  justify-content: center;
+}
+
+.notebook {
+  position: relative;
+  width: min(380px, 92vw);
+  min-height: 480px;
+  padding: 120px 28px 48px 70px;      /* 左は背（spine）のぶん広め */
+  background: var(--cover);
+  border-radius: 4px 8px 8px 4px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04);
+}
+
+/* 左の濃い緑の帯（ノートの背） */
+.notebook::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26px;
+  background: var(--spine);
+  border-radius: 4px 0 0 4px;
+}
+
+/* 紙 */
+.notebook__paper {
+  position: relative;
+  padding: 26px 22px 22px;
+  background: var(--paper);
+  border-radius: 4px;
+}
+
+/* 「ログイン」のラベル＋マスキングテープ */
+.notebook__tag {
+  position: absolute;
+  top: -16px;
+  left: 6px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 2px;
+}
+
+/* ピンクのテープ（ラベルの左上） */
+.notebook__tag::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: -18px;
+  width: 44px;
+  height: 16px;
+  background: var(--tape-pink);
+  transform: rotate(-28deg);
+}
+
+/* ミントのテープ（ラベルの右下） */
+.notebook__tag::after {
+  content: "";
+  position: absolute;
+  right: -26px;
+  bottom: -8px;
+  width: 44px;
+  height: 16px;
+  background: var(--tape-mint);
+  transform: rotate(-32deg);
+}
+
+/* ---------- フォーム ---------- */
+.auth-form {
+  margin-top: 8px;
+}
+
+.auth-form__field {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.auth-form__field label {
+  font-size: 0.8rem;
+  color: var(--text-sub);
+}
+
+.auth-form__field input {
+  width: 100%;
+  padding: 6px 2px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.auth-form__field:focus-within {
+  border-bottom-color: var(--accent);
+}
+
+.auth-form__field:focus-within label {
+  color: var(--accent-dark);
+}
+
+/* 空の罫線（ノートっぽさ用） */
+.auth-form__rule {
+  height: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.auth-form__remember {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--text-sub);
+}
+
+.auth-form__remember input {
+  accent-color: var(--accent);
+}
+
+.auth-form__submit {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.auth-form__submit:hover {
+  background: var(--accent-dark);
+}
+
+.auth-form__links {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.auth-form__links a {
+  color: var(--text-sub);
+}
+
+.auth-form__links a:hover {
+  color: var(--accent-dark);
+}
+
+/* Devise のエラーメッセージ */
+#error_explanation {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: #c62828;
+  background: #fdecec;
+  border-radius: 4px;
+}
+
+#error_explanation h2 {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+}
+
+#error_explanation ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+/* ---------- スマホ ---------- */
+@media (max-width: 480px) {
+  :root { --header-h: 90px; }
+
+  .site-header { padding: 12px 16px; }
+  .logo { font-size: 1.25rem; }
+
+  .notebook {
+    min-height: auto;
+    padding: 90px 18px 36px 44px;
   }
 
-/*　以下新規投稿ページの星用のCSS　*/
-
-  .post_form{
-    display: flex;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-  }
-  .post_form input[type='radio']{
-    display: none;
-  }
-  .post_form label{
-    position: relative;
-    padding: 10px 10px 0;
-    color: gray;
-    cursor: pointer;
-    font-size: 30px; /*星の大きさを変更するときはここ*/
-  }
-  .post_form label .text{
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    text-align: center;
-    font-size: 9px; /*星の上の説明書きの大きさを変更するときはここ*/
-    color: gray;
-  }
-  .post_form label:hover,
-  .post_form label:hover ~ label,
-  .post_form input[type='radio']:checked ~ label{
-    color: #ffcc00;
-  }
-
-
-/*　以下一覧ページの星用のCSS　*/
-
-  .star-rating {
-    position: relative;
-    display: inline-block;
-    width: 5em;
-    height: 1em;
-    font-size: 25px;
-  }
-  .star-rating-front {
-    display: inline-block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    overflow: hidden;
-    color: #ffcc33;
-  }
-  .star-rating-back {
-    display: inline-block;
-    color: #ccc;
-    
-  }
-
+  .notebook::before { width: 18px; }
+}

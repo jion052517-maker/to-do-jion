@@ -1,0 +1,15 @@
+<%= form_with model: diary do |f| %>
+  <% if diary.errors.any? %>
+    <p style="color: #c62828;">この日の日記は、もう書いてあります</p>
+  <% end %>
+
+  <p><%= f.date_field :date %></p>
+  <p><%= f.label :title, "今日のひとこと" %><br><%= f.text_field :title %></p>
+  <p><%= f.label :body, "本文" %><br><%= f.text_area :body, rows: 8 %></p>
+  <p><%= f.label :learned, "今日学んだこと" %><br><%= f.text_area :learned, rows: 2 %></p>
+  <p><%= f.label :good, "よかったこと" %><br><%= f.text_area :good, rows: 2 %></p>
+  <p><%= f.label :bad, "失敗したこと" %><br><%= f.text_area :bad, rows: 2 %></p>
+  <p><%= f.label :improve, "改善すること" %><br><%= f.text_area :improve, rows: 2 %></p>
+  <p><%= f.label :tomorrow, "明日やること" %><br><%= f.text_area :tomorrow, rows: 2 %></p>
+  <%= f.submit "書けた！保存する" %>
+<% end %>

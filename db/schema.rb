@@ -10,7 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_19_121946) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_112822) do
+  create_table "diaries", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.date "date"
+    t.string "title"
+    t.text "body"
+    t.text "good"
+    t.text "bad"
+    t.text "improve"
+    t.text "learned"
+    t.text "tomorrow"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_diaries_on_user_id"
+  end
+
   create_table "goals", force: :cascade do |t|
     t.integer "user_id", null: false
     t.text "week"
@@ -19,6 +34,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_121946) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_goals_on_user_id"
+  end
+
+  create_table "memos", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.date "date"
+    t.text "body"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_memos_on_user_id"
   end
 
   create_table "tweets", force: :cascade do |t|
@@ -31,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_121946) do
     t.integer "user_id"
     t.datetime "start_time"
     t.integer "overall"
+    t.boolean "done", default: false, null: false
     t.index ["user_id"], name: "index_tweets_on_user_id"
   end
 
@@ -48,6 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_121946) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "diaries", "users"
   add_foreign_key "goals", "users"
+  add_foreign_key "memos", "users"
   add_foreign_key "tweets", "users"
 end

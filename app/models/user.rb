@@ -4,6 +4,8 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
-  has_many :tweets, dependent: :destroy
-  has_one :goal, dependent: :destroy
+  has_many :tweets,  dependent: :destroy
+  has_one  :goal,    dependent: :destroy
+  has_many :memos,   dependent: :destroy   # メモ（1日1つ）
+  has_many :diaries, dependent: :destroy   # ← 追加：日記（1日1つ）
 end
