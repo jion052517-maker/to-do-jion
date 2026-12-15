@@ -1,0 +1,79 @@
+<%# app/views/shared/_mochi.html.erb — 話しかけてくれる「まっぴー」
+    place: :corner（右下の空いている場所） / :login（ログイン画面のノートの右） %>
+<% place = local_assigns.fetch(:place, :corner) %>
+<% msgs = mochi_messages %>
+
+<style>
+  .mochi { display: flex; flex-direction: column; align-items: flex-end; }
+  .mochi--corner { position: fixed; right: 18px; bottom: 14px; z-index: 50; }
+  .mochi--login  { align-items: center; align-self: flex-end; }
+  .auth-page:has(.mochi--login) { align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+
+  /* ふきだし */
+  .mochi__bubble {
+    position: relative; max-width: 220px; margin: 0 0 12px; padding: 10px 14px;
+    font-size: 13px; line-height: 1.6; color: #34466b;
+    background: #fffef9; border: 2px solid #cfe4b9; border-radius: 16px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.06);
+  }
+  .mochi__bubble::after {
+    content: ""; position: absolute; bottom: -9px; right: 42px; width: 14px; height: 14px;
+    background: #fffef9; border-right: 2px solid #cfe4b9; border-bottom: 2px solid #cfe4b9;
+    transform: rotate(45deg);
+  }
+  .mochi--login .mochi__bubble::after { right: calc(50% - 7px); }
+  .mochi__bubble.pop { animation: mochi-pop .28s ease-out; }
+
+  /* まっぴー本体 */
+  .mochi__btn { display: flex; flex-direction: column; align-items: center; padding: 0; font: inherit; background: none; border: none; cursor: pointer; }
+  .mochi__img { display: block; width: 120px; height: auto; animation: mochi-bob 3.2s ease-in-out infinite; }
+  .mochi--login .mochi__img { width: 150px; }
+  .mochi__btn:hover .mochi__img { animation-play-state: paused; transform: translateY(-4px) rotate(-4deg); }
+  .mochi__hint { margin-top: 2px; font-size: 10px; color: #a8a8a2; text-align: center; }
+  /* 名前のふだ */
+  .mochi__name {
+    margin: 2px 0 0; padding: 0 10px; font-size: 11px; font-weight: bold; line-height: 18px;
+    color: #4f7d61; background: #fffef9; border: 1.5px solid #cfe4b9; border-radius: 999px;
+  }
+
+  @keyframes mochi-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes mochi-pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  /* 画面がせまいときは小さく */
+  @media (max-width: 1300px) {
+    .mochi--corner .mochi__img { width: 78px; }
+    .mochi--corner .mochi__bubble { max-width: 170px; font-size: 12px; }
+    .mochi--corner .mochi__bubble::after { right: 26px; }
+  }
+  @media (max-width: 600px) {
+    .mochi--corner .mochi__img { width: 60px; }
+    .mochi--corner .mochi__bubble { max-width: 140px; padding: 7px 10px; font-size: 11px; }
+  }
+</style>
+
+<div class="mochi mochi--<%= place %>" data-messages="<%= msgs.to_json %>">
+  <p class="mochi__bubble"><%= msgs.first %></p>
+  <button type="button" class="mochi__btn" title="まっぴーをクリックすると、ほかのことも話すよ">
+    <%= image_tag "mochi-pastel.webp", alt: "まっぴー", class: "mochi__img" %>
+    <span class="mochi__name">まっぴー</span>
+  </button>
+  <% if place == :login %><p class="mochi__hint">クリックしてね</p><% end %>
+</div>
+
+<script>
+  // まっぴーをクリックすると、次の言葉を話す
+  document.querySelectorAll(".mochi:not([data-ready])").forEach((mochi) => {
+    mochi.dataset.ready = "1";
+    const messages = JSON.parse(mochi.dataset.messages || "[]");
+    const bubble = mochi.querySelector(".mochi__bubble");
+    let i = 0;
+    mochi.querySelector(".mochi__btn").addEventListener("click", () => {
+      if (messages.length === 0) return;
+      i = (i + 1) % messages.length;
+      bubble.textContent = messages[i];
+      bubble.classList.remove("pop");
+      void bubble.offsetWidth;   // アニメーションをやり直す
+      bubble.classList.add("pop");
+    });
+  });
+</script>

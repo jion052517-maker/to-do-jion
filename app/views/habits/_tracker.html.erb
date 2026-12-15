@@ -1,0 +1,169 @@
+<%# app/views/habits/_tracker.html.erb — 毎日やること（日記ページの下に貼る紙） %>
+
+<style>
+  /* ノートに貼り付けた紙 */
+  .habit-sheet { position: relative; margin-top: 40px; }
+
+  .habits-paper {
+    --line: 34px; --sub: #8a8a86; --green: #8cbf6e;
+    padding: var(--line) 28px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line)),
+      #fffef9;
+    border: 1px solid #eeeeea;
+    box-shadow: 0 3px 10px rgba(0,0,0,.07);
+  }
+
+  /* 紙のタイトル */
+  .sheet-title {
+    margin: 0; height: var(--line); font-size: 15px; font-weight: bold; color: #4f7d61; text-align: center;
+  }
+
+  /* 月の切りかえ */
+  .month-nav { display: flex; justify-content: center; align-items: center; gap: 22px; height: var(--line); }
+  .month-nav a { font-size: 13px; color: var(--sub); text-decoration: none; }
+  .month-nav a:hover { color: #76a95a; }
+  .month-nav strong {
+    padding: 0 8px; font-size: 18px; font-weight: 500; color: #34466b;
+    background: linear-gradient(transparent 52%, rgba(168,214,150,.55) 52%, rgba(168,214,150,.55) 80%, transparent 80%);
+  }
+
+  .habits-paper h2 {
+    width: fit-content; height: var(--line); margin: var(--line) 0 0; padding: 0 6px 0 2px;
+    font-size: 16px; font-weight: 500; color: #34466b;
+    background: linear-gradient(transparent 52%, rgba(255,228,120,.55) 52%, rgba(255,228,120,.55) 80%, transparent 80%);
+  }
+  .habits-paper .note { margin: 0; height: var(--line); font-size: 13px; color: var(--sub); }
+
+  /* 決めた習慣のリスト */
+  .habit-items { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+  .habit-items li { display: flex; align-items: center; gap: 4px; height: var(--line); font-size: 15px; }
+  .habit-items form { display: inline; margin: 0; }
+  .habit-items .del {
+    padding: 0 4px; font-size: 13px; line-height: 1; color: #c8c8c2;
+    background: none; border: none; cursor: pointer;
+  }
+  .habit-items .del:hover { color: #c62828; }
+
+  /* 追加フォーム */
+  .habit-add { display: flex; align-items: center; gap: 8px; height: var(--line); }
+  .habit-add input[type="text"] {
+    flex: 1; max-width: 360px; height: calc(var(--line) - 2px); padding: 0 2px;
+    font: inherit; font-size: 15px; background: transparent; border: none; outline: none;
+  }
+  .habit-add input[type="text"]::placeholder { color: #b5b5b0; }
+  .habit-add input[type="text"]:focus { background: rgba(140,191,110,.08); }
+  .habits-paper input[type="submit"], .habits-paper button.btn {
+    height: 24px; padding: 0 14px; font: inherit; font-size: 12px; line-height: 24px;
+    color: #fff; background: var(--green); border: none; border-radius: 999px; cursor: pointer;
+  }
+  .habits-paper input[type="submit"]:hover, .habits-paper button.btn:hover { background: #76a95a; }
+  .habits-paper form.inline { display: inline; margin: 0; }
+
+  /* 1か月の表 */
+  .tracker-wrap { margin-top: var(--line); overflow-x: auto; }
+  .tracker { border-collapse: collapse; font-size: 12px; line-height: 1.2; background: #fffef9; }
+  .tracker th, .tracker td { height: 30px; padding: 0; text-align: center; border: 1px solid #ecece8; }
+  .tracker thead th { min-width: 22px; font-weight: normal; color: var(--sub); }
+  .tracker thead th.sat { color: #5b8fc7; }
+  .tracker thead th.sun { color: #d36b7e; }
+  .tracker thead th.today { color: #fff; background: var(--green); border-radius: 4px 4px 0 0; }
+  .tracker th.name {
+    min-width: 110px; max-width: 160px; padding: 0 8px; font-size: 13px; font-weight: normal;
+    text-align: left; color: #3b3b3b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tracker td.today { background: rgba(140,191,110,.1); }
+  .tracker td form { margin: 0; }
+  .tracker .cell {
+    width: 100%; height: 28px; padding: 0; font-size: 14px; color: #6f9a74;
+    background: none; border: none; cursor: pointer;
+  }
+  .tracker .cell:hover { background: rgba(140,191,110,.15); }
+  .tracker .cell.on { color: #fff; background: rgba(140,191,110,.85); }
+  .tracker td.future { background: #f7f7f3; }
+  .tracker td.rate { min-width: 48px; white-space: nowrap; padding: 0 6px; font-size: 12px; color: var(--sub); }
+</style>
+
+<div class="habit-sheet">
+<div class="habits-paper">
+    <p class="sheet-title">毎日やること</p>
+
+    <%# 月の切りかえ %>
+    <div class="month-nav">
+      <%= link_to "← #{@month.prev_month.month}月", { month: @month.prev_month.strftime("%Y-%m") } %>
+      <strong><%= @month.year %>年<%= @month.month %>月</strong>
+      <%= link_to "#{@month.next_month.month}月 →", { month: @month.next_month.strftime("%Y-%m") } %>
+    </div>
+
+    <%# 今月決めたこと %>
+    <h2>この月に毎日やること（<%= @habits.size %> / <%= Habit::MAX_PER_MONTH %>）</h2>
+
+    <% if @habits.any? %>
+      <ul class="habit-items">
+        <% @habits.each do |h| %>
+          <li>
+            ・<%= h.name %>
+            <%= button_to "×", habit_path(h), method: :delete, class: "del", title: "削除",
+                          form: { data: { turbo_confirm: "「#{h.name}」を削除しますか？チェックの記録も消えます" } } %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="note">まだ決めていません。続けたいことを5個まで書きましょう</p>
+    <% end %>
+
+    <% if @habits.size < Habit::MAX_PER_MONTH %>
+      <%= form_with model: Habit.new, url: habits_path(month: @month.strftime("%Y-%m")), class: "habit-add" do |f| %>
+        <%= f.text_field :name, placeholder: "＋ 毎日やることを書く（例：英単語50個）", maxlength: 30, required: true %>
+        <%= f.submit "追加" %>
+      <% end %>
+    <% end %>
+
+    <% if @habits.empty? && @last_month_habits.any? %>
+      <p class="note">
+        先月は「<%= @last_month_habits.map(&:name).join("・") %>」でした
+        <%= button_to "先月と同じにする", copy_last_month_habits_path(month: @month.strftime("%Y-%m")),
+                      class: "btn", form_class: "inline" %>
+      </p>
+    <% end %>
+
+    <%# 1か月の表 %>
+    <% if @habits.any? %>
+      <div class="tracker-wrap">
+        <table class="tracker">
+          <thead>
+            <tr>
+              <th class="name"></th>
+              <% @days.each do |d| %>
+                <th class="<%= 'sat' if d.saturday? %> <%= 'sun' if d.sunday? %> <%= 'today' if d == Date.current %>"><%= d.day %></th>
+              <% end %>
+              <th class="rate">達成</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @habits.each do |h| %>
+              <% done = @days.count { |d| @checks.include?([h.id, d]) } %>
+              <tr>
+                <th class="name" title="<%= h.name %>"><%= h.name %></th>
+                <% @days.each do |d| %>
+                  <% if d > Date.current %>
+                    <td class="future"></td>
+                  <% else %>
+                    <% on = @checks.include?([h.id, d]) %>
+                    <td class="<%= 'today' if d == Date.current %>">
+                      <%= button_to (on ? "✓" : ""), toggle_habit_path(h, date: d), method: :patch,
+                                    class: "cell #{'on' if on}", title: "#{d.month}/#{d.day}" %>
+                    </td>
+                  <% end %>
+                <% end %>
+                <td class="rate"><%= done %> / <%= @days.size %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</div>

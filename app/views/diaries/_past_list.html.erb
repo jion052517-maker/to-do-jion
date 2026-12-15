@@ -1,0 +1,57 @@
+<%# app/views/diaries/_past_list.html.erb — これまでの日記（どの日記ページでも一番下に置く） %>
+
+<style>
+  .past-list {
+    --line: 34px;
+    margin-top: 40px;
+    padding: var(--line) 28px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line)),
+      #fffef9;
+    border: 1px solid #eeeeea;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+  .past-list h2 {
+    width: fit-content; height: var(--line); margin: 0; padding: 0 6px 0 2px;
+    font-size: 17px; font-weight: 500; color: #34466b;
+    background: linear-gradient(transparent 52%, rgba(255,228,120,.55) 52%, rgba(255,228,120,.55) 80%, transparent 80%);
+  }
+  .past-list ul { margin: 0; padding: 0; list-style: none; }
+  .past-list li a {
+    display: flex; gap: 18px; height: var(--line);
+    color: inherit; text-decoration: none;
+  }
+  .past-list li a:hover { background: rgba(140,191,110,.08); }
+  .past-list li.current a { background: rgba(255,228,120,.25); }
+  .past-list .d-title { flex-shrink: 0; max-width: 40%; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .past-list .d-title.none { color: #b5b5b0; }
+  .past-list .d-body { min-width: 0; font-size: 13px; color: #8a8a86; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .past-list .empty { margin: 0; height: var(--line); font-size: 13px; color: #8a8a86; }
+</style>
+
+<% current = local_assigns[:current] %>
+<div class="past-list">
+  <h2>これまでの日記</h2>
+
+  <% if diaries.empty? %>
+    <p class="empty">まだ日記はありません</p>
+  <% else %>
+    <ul>
+      <% diaries.each do |diary| %>
+        <li class="<%= 'current' if current&.persisted? && current.id == diary.id %>">
+          <%= link_to edit_diary_path(diary) do %>
+            <span class="d-title <%= 'none' if diary.title.blank? %>">
+              <%= diary.title.presence || "（タイトルなし）" %>
+            </span>
+            <span class="d-body">
+              <%= truncate(diary.body.presence || diary.thanks1.presence || diary.good.presence ||
+                           (diary.answers || {}).values.find(&:present?) || "", length: 60) %>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

@@ -1,2 +1,92 @@
-<h1>Diaries#index</h1>
-<p>Find me in app/views/diaries/index.html.erb</p>
+<%# app/views/diaries/index.html.erb — 日記のトップ（書く → 毎日やること → これまでの日記） %>
+
+<style>
+  .diary { max-width: 1040px; margin: 30px auto 40px; }
+
+  .diary-tag {
+    position: relative; display: inline-block; margin: 0 0 -6px 28px; padding: 4px 14px;
+    font-size: 16px; font-weight: bold; color: #4f7d61;
+    background: #fff; border: 1px solid #e2e2de; border-radius: 2px; z-index: 1;
+  }
+  .diary-tag::before, .diary-tag::after { content: ""; position: absolute; width: 44px; height: 16px; }
+  .diary-tag::before { top: -8px; left: -20px; background: rgba(240,180,192,.75); transform: rotate(-28deg); }
+  .diary-tag::after { right: -28px; bottom: -8px; background: rgba(190,224,208,.85); transform: rotate(-32deg); }
+
+  .diary-write-paper {
+    --line: 34px;
+    padding: var(--line) 28px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line)),
+      #fffef9;
+    border: 1px solid #eeeeea;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+
+  /* 上の行：見出し＋書くボタン */
+  .diary-write-paper__head {
+    display: flex; justify-content: space-between; align-items: center; height: var(--line);
+  }
+  .diary-write-paper__head h2 {
+    margin: 0; padding: 0 6px 0 2px; font-size: 17px; font-weight: 500; color: #34466b;
+    background: linear-gradient(transparent 52%, rgba(255,228,120,.55) 52%, rgba(255,228,120,.55) 80%, transparent 80%);
+  }
+  /* 形式を選んで書くボタン */
+  .diary-write-group { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8a8a86; }
+  .diary-write {
+    height: 26px; padding: 0 14px; font-size: 13px; font-weight: bold; line-height: 26px;
+    color: #fff; text-decoration: none; background: #8cbf6e; border-radius: 999px;
+  }
+  .diary-write:hover { filter: brightness(0.93); }
+  .diary-write.basic  { background: #e3b84a; }
+  .diary-write.thanks { background: #e08a9c; }
+  .diary-write.review { background: #8cbf6e; }
+  .diary-write.custom { background: #8fa6d9; }
+
+  /* 自分の形式の行 */
+  .my-kinds { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 8px; min-height: var(--line); }
+  .my-kinds__label { font-size: 12px; color: #8a8a86; }
+  .my-kind { display: inline-flex; align-items: center; gap: 2px; }
+  .my-kind__edit { font-size: 13px; color: #b0b0aa; text-decoration: none; }
+  .my-kind__edit:hover { color: #4f7d61; }
+  .my-kinds__make {
+    height: 24px; padding: 0 12px; font-size: 12px; line-height: 22px; color: #8a8a86; text-decoration: none;
+    border: 1px dashed #c8c8c2; border-radius: 999px;
+  }
+  .my-kinds__make:hover { color: #4f7d61; border-color: #8cbf6e; }
+</style>
+
+<div class="diary">
+  <p class="diary-tag">日記</p>
+
+  <%# ===== 今日の日記を書く ===== %>
+  <div class="diary-write-paper">
+    <div class="diary-write-paper__head">
+      <h2>今日の日記を書く</h2>
+      <div class="diary-write-group">
+        <% Diary::KINDS.each do |key, name| %>
+          <%= link_to "＋ #{name}", new_diary_path(kind: key), class: "diary-write #{key}" %>
+        <% end %>
+      </div>
+    </div>
+
+    <%# 自分で作った形式 %>
+    <div class="my-kinds">
+      <span class="my-kinds__label">自分の形式</span>
+      <% @templates.each do |t| %>
+        <span class="my-kind">
+          <%= link_to "＋ #{t.name}", new_diary_path(template_id: t.id), class: "diary-write custom" %>
+          <%= link_to "✎", edit_diary_template_path(t), class: "my-kind__edit", title: "項目を変える" %>
+        </span>
+      <% end %>
+      <%= link_to "＋ 形式を作る", new_diary_template_path, class: "my-kinds__make" %>
+    </div>
+  </div>
+
+  <%# ===== 毎日やること ===== %>
+  <%= render "habits/tracker" %>
+
+  <%# ===== これまでの日記（一番下） ===== %>
+  <%= render "diaries/past_list", diaries: @diaries %>
+</div>

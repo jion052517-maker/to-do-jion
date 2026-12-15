@@ -1,10 +1,11 @@
 <%# app/views/tweets/index.html.erb — マイページ（見開きノート） %>
 
 <style>
+  /* ===== 見開きノート ===== */
   .spread {
-    --line: 34px;
-    --rule: #e6e6e3;
-    --ink: #34466b;
+    --line: 34px;                 /* 罫線の間隔 */
+    --rule: #e6e6e3;              /* 罫線の色（うす灰色） */
+    --ink: #34466b;               /* 見出しの色 */
     --sub: #8a8a86;
     --green: #8cbf6e;
     display: grid;
@@ -15,72 +16,280 @@
     border: 1px solid #eeeeea;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
   }
+
   .spread .page {
     min-height: calc(var(--line) * 17);
     padding: 0 22px var(--line);
     line-height: var(--line);
     color: #3b3b3b;
-    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+    /* ノートの罫線 */
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      var(--rule) calc(var(--line) - 1px),
+      var(--rule) var(--line)
+    );
   }
+
+  /* 真ん中の折り目 */
   .spread .page.l { border-right: 2px solid #dcdcd8; }
+
+  /* 右ページは Date のぶん1行下げて、目標を今日のToDoの高さにそろえる */
   .spread .page.r { padding-top: var(--line); }
-  .spread .date { margin: 0; height: var(--line); font-size: 14px; font-weight: bold; text-align: center; }
 
+  .spread .date {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    height: var(--line);
+  }
+
+  /* ===== かわいい日付 ===== */
+  .date-label {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: bold; letter-spacing: 0.14em; color: #8cbf6e;
+  }
+  .date-label svg { width: 15px; height: 15px; }
+  .date-num {
+    padding: 0 14px; font-size: 17px; font-weight: bold; line-height: 26px; letter-spacing: 0.04em;
+    color: #34466b; background: #fff3c4; border-radius: 999px;
+  }
+  .date-num .slash { margin: 0 3px; font-weight: normal; color: #e6b84c; }
+  .date-wday {
+    display: inline-grid; place-items: center; width: 24px; height: 24px;
+    font-size: 12px; font-weight: bold; line-height: 1; color: #fff;
+    background: #a9d18f; border-radius: 50%;
+  }
+  .date-wday.sun { background: #eea3b2; }
+  .date-wday.sat { background: #9cc3e6; }
+  .date::before, .date::after { content: "✦"; font-size: 10px; color: #f0b4c0; }
+  .date::after { color: #9cc3e6; }
+
+  /* 見出し（文房具アイコン付き） */
   .spread h2 {
-    display: flex; align-items: center; gap: 6px;
-    width: fit-content; height: var(--line); margin: 0; padding: 0 6px 0 2px;
-    font-size: 17px; font-weight: 500; color: var(--ink);
-    background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 80%, transparent 80%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--line);
+    margin: 0;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
   }
-  .spread h2 svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .spread h2 svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  /* 2つ目以降の見出しの前に1行あける */
   .spread h2 ~ h2 { margin-top: var(--line); }
-  .spread .page.l h2:nth-of-type(1) { --marker: rgba(255, 228, 120, 0.55); }
-  .spread .page.l h2:nth-of-type(2) { --marker: rgba(168, 214, 150, 0.55); }
-  .spread .page.l h2:nth-of-type(3) { --marker: rgba(240, 180, 192, 0.5); }
-  .spread .page.r h2:nth-of-type(1) { --marker: rgba(240, 180, 192, 0.5); }
-  .spread .page.r h2:nth-of-type(2) { --marker: rgba(160, 200, 230, 0.5); }
 
-  .spread .empty { margin: 0; height: var(--line); font-size: 13px; color: var(--sub); }
-  .spread ul { margin: 0; padding: 0; list-style: none; }
-  .spread li { display: flex; align-items: center; gap: 8px; height: var(--line); font-size: 15px; }
-  .spread li a { color: inherit; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .spread .empty {
+    margin: 0;
+    height: var(--line);
+    font-size: 13px;
+    color: var(--sub);
+  }
+
+  /* ToDo・タスクのリスト */
+  .spread ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .spread li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--line);
+    font-size: 15px;
+  }
+
+  .spread li a {
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   .spread li a:hover { color: var(--green); }
+
+  .spread li.done a {
+    color: var(--sub);
+    text-decoration: line-through;
+  }
+
   .spread li form { display: inline; margin: 0; }
-  .spread .check { padding: 0; font-size: 18px; line-height: 1; color: #6f9a74; background: none; border: none; cursor: pointer; }
+
+  .spread .check {
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+    color: #6f9a74;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
   .spread .stars { font-size: 12px; color: #e6b84c; }
-  .spread .when { min-width: 74px; font-size: 12px; color: var(--sub); }
 
-  .spread li.p3 a { font-weight: bold; background: linear-gradient(transparent 55%, rgba(255, 190, 200, 0.55) 55%, rgba(255, 190, 200, 0.55) 80%, transparent 80%); }
-  .spread li.p2 a { font-weight: 500; }
-  .spread li.done a { font-weight: normal; color: var(--sub); text-decoration: line-through; background: none; }
-
-  .spread .add-row { display: flex; align-items: center; gap: 8px; height: var(--line); }
-  .spread input[type="text"], .spread input[type="datetime-local"], .spread textarea {
-    min-width: 0; padding: 0 2px; font: inherit; font-size: 14px; line-height: var(--line);
-    color: #3b3b3b; background: transparent; border: none; outline: none;
+  .spread .when {
+    min-width: 74px;
+    font-size: 12px;
+    color: var(--sub);
   }
+
+  /* 追加の行 */
+  .spread .add-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--line);
+  }
+
+  /* 入力欄は枠なしで罫線の上に書く */
+  .spread input[type="text"],
+  .spread input[type="datetime-local"],
+  .spread textarea {
+    min-width: 0;
+    padding: 0 2px;
+    font: inherit;
+    font-size: 14px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+
   .spread .add-row input[type="text"] { flex: 1; height: calc(var(--line) - 2px); }
-  .spread input[type="datetime-local"] { height: calc(var(--line) - 2px); font-size: 12px; color: var(--sub); }
-  .spread input::placeholder, .spread textarea::placeholder { color: #b5b5b0; }
-  .spread input:focus, .spread textarea:focus { background: rgba(140, 191, 110, 0.08); }
-  .spread textarea { display: block; width: 100%; resize: vertical; }
 
-  .spread .star-pick { display: inline-flex; flex-direction: row-reverse; flex-shrink: 0; }
-  .spread .star-pick input { display: none; }
-  .spread .star-pick label { padding: 0 1px; font-size: 17px; color: #d9d9d3; cursor: pointer; }
-  .spread .star-pick label:hover, .spread .star-pick label:hover ~ label, .spread .star-pick input:checked ~ label { color: #e6b84c; }
-
-  .spread input[type="submit"] {
-    height: 24px; padding: 0 12px; font: inherit; font-size: 12px; line-height: 24px;
-    color: #fff; background: var(--green); border: none; border-radius: 999px; cursor: pointer;
+  .spread input[type="datetime-local"] {
+    height: calc(var(--line) - 2px);
+    font-size: 12px;
+    color: var(--sub);
   }
-  .spread input[type="submit"]:hover { background: #76a95a; }
-  .spread .memo-form input[type="submit"], .spread .goal-form input[type="submit"] { display: block; margin: 5px 0 5px auto; }
 
-  .spread .goal-form { display: grid; grid-template-columns: 40px 1fr; column-gap: 6px; }
-  .spread .goal-form label { font-size: 13px; color: var(--sub); }
+  .spread input::placeholder,
+  .spread textarea::placeholder { color: #b5b5b0; }
+
+  .spread input:focus,
+  .spread textarea:focus { background: rgba(140, 191, 110, 0.08); }
+
+  .spread textarea {
+    display: block;
+    width: 100%;
+    resize: vertical;
+  }
+
+  /* ボタン */
+  .spread input[type="submit"] {
+    height: 24px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 24px;
+    color: #fff;
+    background: var(--green);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .spread input[type="submit"]:hover { background: #76a95a; }
+
+  .spread .memo-form input[type="submit"],
+  .spread .goal-form input[type="submit"] {
+    display: block;
+    margin: 5px 0 5px auto;
+  }
+
+  /* 目標：今週・今月・今年のラベルを左に並べる */
+  .spread .goal-form {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 6px;
+  }
+
+  .spread .goal-form label {
+    font-size: 13px;
+    color: var(--sub);
+  }
+
   .spread .goal-form input[type="submit"] { grid-column: 1 / -1; }
 
+  /* ===== 見出しのマーカー ===== */
+  .spread h2 {
+    width: fit-content;
+    padding: 0 6px 0 2px;
+    background: linear-gradient(
+      transparent 52%,
+      var(--marker) 52%,
+      var(--marker) 80%,
+      transparent 80%
+    );
+  }
+
+  .spread .page.l h2:nth-of-type(1) { --marker: rgba(255, 228, 120, 0.55); } /* 今日のToDo：黄 */
+  .spread .page.l h2:nth-of-type(2) { --marker: rgba(168, 214, 150, 0.55); } /* タスク：緑 */
+  .spread .page.l h2:nth-of-type(3) { --marker: rgba(240, 180, 192, 0.5); }  /* メモ：ピンク */
+  .spread .page.r h2:nth-of-type(1) { --marker: rgba(240, 180, 192, 0.5); }  /* 目標：ピンク */
+  .spread .page.r h2:nth-of-type(2) { --marker: rgba(168, 214, 150, 0.55); } /* 毎日やること：緑 */
+  .spread .page.r h2:nth-of-type(3) { --marker: rgba(160, 200, 230, 0.5); }  /* 予定：水色 */
+
+  /* ===== 優先度（★） ===== */
+  /* 追加するときに★を選ぶ欄 */
+  .spread .star-pick {
+    display: inline-flex;
+    flex-direction: row-reverse;   /* 左から ★1 ★2 ★3 の順に見せる */
+    flex-shrink: 0;
+  }
+
+  .spread .star-pick input { display: none; }
+
+  .spread .star-pick label {
+    padding: 0 1px;
+    font-size: 17px;
+    color: #d9d9d3;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  /* 選んだ★とその左側を黄色に（マウスを乗せたときも） */
+  .spread .star-pick label:hover,
+  .spread .star-pick label:hover ~ label,
+  .spread .star-pick input:checked ~ label {
+    color: #e6b84c;
+  }
+
+  /* 優先度ごとの見た目 */
+  .spread li.p3 a {
+    font-weight: bold;
+    background: linear-gradient(transparent 55%, rgba(255, 190, 200, 0.55) 55%, rgba(255, 190, 200, 0.55) 80%, transparent 80%);
+  }
+
+  .spread li.p2 a { font-weight: 500; }
+
+  .spread li.done a {
+    font-weight: normal;
+    background: none;
+  }
+
+  /* ===== 毎日やること ===== */
+  .spread .habit-list li span { font-size: 15px; }
+  .spread .habit-list li.done span { color: var(--sub); text-decoration: line-through; }
+  .spread .more { margin: 0; height: var(--line); font-size: 12px; text-align: right; }
+  .spread .more a, .spread .empty a { color: var(--sub); }
+  .spread .more a:hover, .spread .empty a:hover { color: #76a95a; }
+
+  /* スマホでは1ページずつ縦に並べる */
   @media (max-width: 760px) {
     .spread { grid-template-columns: 1fr; }
     .spread .page.l { border-right: none; border-bottom: 2px solid #dcdcd8; }
@@ -89,11 +298,15 @@
 </style>
 
 <div class="spread">
+  <%# ===== 左ページ ===== %>
   <section class="page l">
     <p class="date">
-      Date <%= @today.strftime("%-m / %-d") %>（<%= %w(日 月 火 水 木 金 土)[@today.wday] %>）
+      <span class="date-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8"/><path d="M12 13c-3.5 0-5.5-2.2-5.5-5.5 3.3 0 5.5 2 5.5 5.5zM12 12c0-3.6 2.3-5.8 5.8-5.8 0 3.6-2.2 5.8-5.8 5.8z"/></svg>Date</span>
+      <span class="date-num"><%= @today.month %><span class="slash">/</span><%= @today.day %></span>
+      <span class="date-wday <%= %w(sun mon tue wed thu fri sat)[@today.wday] %>"><%= %w(日 月 火 水 木 金 土)[@today.wday] %></span>
     </p>
 
+    <%# --- 今日のToDo --- %>
     <h2>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><path d="M3 10h15M7.5 3v4M13.5 3v4M14 21l6.5-6.5 1.5 1.5L15.5 22.5H14z"/></svg>
       今日のToDo
@@ -123,6 +336,7 @@
       <%= f.submit "追加" %>
     <% end %>
 
+    <%# --- タスク --- %>
     <h2>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5.5-6"/></svg>
       タスク
@@ -153,6 +367,7 @@
       <%= f.submit "追加" %>
     <% end %>
 
+    <%# --- メモ --- %>
     <h2>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 17.5V10l3-4 3 4v7.5M9 10h6M12 13v4.5"/></svg>
       メモ
@@ -164,6 +379,7 @@
     <% end %>
   </section>
 
+  <%# ===== 右ページ ===== %>
   <section class="page r">
     <h2>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6-2 1-3.5 3.5-.5 3.5-2 1-7-7 1-2 3.5-.5L13.5 5.5z"/><path d="M8 16l-4.5 4.5"/></svg>
@@ -174,6 +390,26 @@
       <label>今月</label> <%= f.text_area :month, placeholder: "今月の目標を書く", rows: 2 %>
       <label>今年</label> <%= f.text_area :year,  placeholder: "今年の目標を書く", rows: 2 %>
       <%= f.submit "目標を保存" %>
+    <% end %>
+
+    <%# --- 毎日やること --- %>
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6zM12 11c0-4 2.5-6.5 6.5-6.5 0 4-2.5 6.5-6.5 6.5z"/><path d="M7 21h10"/></svg>
+      毎日やること
+    </h2>
+    <% if @habits.empty? %>
+      <p class="empty"><%= link_to "今月の毎日やることを決める →", habits_path %></p>
+    <% else %>
+      <ul class="habit-list">
+        <% @habits.each do |h| %>
+          <% done = @done_habit_ids.include?(h.id) %>
+          <li class="<%= 'done' if done %>">
+            <%= button_to (done ? "☑" : "☐"), toggle_habit_path(h, date: @today), method: :patch, class: "check" %>
+            <span><%= h.name %></span>
+          </li>
+        <% end %>
+      </ul>
+      <p class="more"><%= link_to "今月の記録を見る →", habits_path %></p>
     <% end %>
 
     <h2>

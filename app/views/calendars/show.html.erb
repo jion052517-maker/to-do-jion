@@ -1,25 +1,275 @@
-<h1>カレンダー</h1>
+<%# app/views/calendars/show.html.erb — カレンダー（左：1か月／右：選んだ日のノート） %>
 
-<%= month_calendar events: @calendar_tweets do |date, tweets| %>
-  <%= link_to date.day, calendar_path(date: date, start_date: date) %>
-  <% tweets.each do |tweet| %>
-    <div class="event"><%= tweet.goal.presence || "予定" %></div>
-  <% end %>
-<% end %>
+<style>
+  .cal { max-width: 1040px; margin: 30px auto 40px; }
 
-<section class="card">
-  <h2><%= @date.strftime("%-m月%-d日") %>の予定・ToDo</h2>
-  <% if @day_tweets.empty? %>
-    <p class="empty">この日の予定はまだありません</p>
-  <% end %>
-  <% @day_tweets.each do |t| %>
-    <div><%= t.start_time.strftime("%H:%M") %> <%= link_to t.goal, edit_tweet_path(t) %></div>
-  <% end %>
+  /* 「カレンダー」のラベルとマスキングテープ */
+  .cal-tag {
+    position: relative; display: inline-block; margin: 0 0 -6px 28px; padding: 4px 14px;
+    font-size: 16px; font-weight: bold; color: #4f7d61;
+    background: #fff; border: 1px solid #e2e2de; border-radius: 2px; z-index: 1;
+  }
+  .cal-tag::before, .cal-tag::after { content: ""; position: absolute; width: 44px; height: 16px; }
+  .cal-tag::before { top: -8px; left: -20px; background: rgba(240,180,192,.75); transform: rotate(-28deg); }
+  .cal-tag::after { right: -28px; bottom: -8px; background: rgba(240,180,192,.75); transform: rotate(-32deg); }
 
-  <%= form_with model: Tweet.new, url: tweets_path do |f| %>
-    <%= f.text_field :goal, placeholder: "＋ この日に予定を書く", required: true %>
-    <%= f.datetime_local_field :start_time, value: @date.to_time.change(hour: 9).strftime("%Y-%m-%dT%H:%M") %>
-    <%= f.submit "追加" %>
-  <% end %>
-</section><h1>Calendars#show</h1>
-<p>Find me in app/views/calendars/show.html.erb</p>
+  .cal-spread {
+    --line: 34px; --ink: #34466b; --sub: #8a8a86; --green: #8cbf6e;
+    display: grid; grid-template-columns: 1.6fr 1fr;
+    background: #fffef9; border: 1px solid #eeeeea; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+
+  /* ===== 左：1か月のカレンダー ===== */
+  .cal-month { padding: 22px 22px 26px; border-right: 2px solid #dcdcd8; }
+
+  .cal-head { display: flex; justify-content: center; align-items: center; gap: 22px; margin-bottom: 14px; }
+  .cal-head a { font-size: 13px; color: var(--sub); text-decoration: none; }
+  .cal-head a:hover { color: #76a95a; }
+  .cal-head strong {
+    padding: 0 8px; font-size: 20px; font-weight: 500; color: var(--ink);
+    background: linear-gradient(transparent 55%, rgba(168,214,150,.55) 55%, rgba(168,214,150,.55) 85%, transparent 85%);
+  }
+  .cal-head .to-today {
+    padding: 2px 10px; font-size: 12px; border: 1px solid #d9d9d3; border-radius: 999px;
+  }
+
+  .cal-grid { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .cal-grid th { padding: 4px 0 6px; font-size: 12px; font-weight: normal; color: var(--sub); }
+  .cal-grid th.sun { color: #d36b7e; }
+  .cal-grid th.sat { color: #5b8fc7; }
+  .cal-grid td { height: 82px; padding: 0; vertical-align: top; border: 1px solid #ecece8; }
+
+  .cal-day {
+    display: block; height: 100%; padding: 4px 5px; color: inherit; text-decoration: none;
+    transition: background .15s;
+  }
+  .cal-day:hover { background: rgba(140,191,110,.08); }
+  .cal-day .num {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    font-size: 12px; color: #3b3b3b; border-radius: 50%;
+  }
+  td.sun .num { color: #d36b7e; }
+  td.sat .num { color: #5b8fc7; }
+  td.other .cal-day { opacity: .38; }
+  td.today .num { color: #fff; font-weight: bold; background: var(--green); }
+  td.selected .cal-day { background: rgba(255,228,120,.28); box-shadow: inset 0 0 0 2px rgba(230,184,76,.6); }
+
+  /* 日記を書いた日のしるし */
+  .cal-day .diary-mark { float: right; font-size: 11px; color: #e08a9c; }
+
+  /* その日の予定・ToDo（小さく2つまで） */
+  .chip {
+    display: block; margin-top: 2px; padding: 0 5px; font-size: 10.5px; line-height: 16px;
+    color: #3b3b3b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(168,214,150,.4); border-radius: 4px;
+  }
+  .chip.plan { background: rgba(160,200,230,.45); }
+  .chip.done { color: var(--sub); text-decoration: line-through; background: #f1f1ec; }
+  .chip-more { display: block; font-size: 10px; color: var(--sub); }
+
+  /* ===== 右：選んだ日のノート ===== */
+  .cal-day-page {
+    min-height: 100%;
+    padding: 0 20px var(--line);
+    line-height: var(--line);
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line));
+  }
+
+  .cal-day-page .day-title {
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    margin: 0; height: var(--line);
+  }
+  .day-title .date-num {
+    padding: 0 12px; font-size: 16px; font-weight: bold; line-height: 24px;
+    color: var(--ink); background: #fff3c4; border-radius: 999px;
+  }
+  .day-title .date-wday {
+    display: inline-grid; place-items: center; width: 22px; height: 22px;
+    font-size: 11px; font-weight: bold; line-height: 1; color: #fff; background: #a9d18f; border-radius: 50%;
+  }
+  .day-title .date-wday.sun { background: #eea3b2; }
+  .day-title .date-wday.sat { background: #9cc3e6; }
+
+  .cal-day-page h2 {
+    display: flex; align-items: center; gap: 6px;
+    width: fit-content; height: var(--line); margin: var(--line) 0 0; padding: 0 6px 0 2px;
+    font-size: 16px; font-weight: 500; color: var(--ink);
+    background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 80%, transparent 80%);
+  }
+  .cal-day-page h2:first-of-type { margin-top: 0; }
+  .cal-day-page h2 svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .cal-day-page h2.todo  { --marker: rgba(255,228,120,.55); }
+  .cal-day-page h2.plan  { --marker: rgba(160,200,230,.5); }
+  .cal-day-page h2.diary { --marker: rgba(240,180,192,.5); }
+
+  .cal-day-page ul { margin: 0; padding: 0; list-style: none; }
+  .cal-day-page li { display: flex; align-items: center; gap: 8px; height: var(--line); font-size: 14px; }
+  .cal-day-page li a { color: inherit; text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .cal-day-page li a:hover { color: var(--green); }
+  .cal-day-page li form { display: inline; margin: 0; }
+  .cal-day-page .check { padding: 0; font-size: 17px; line-height: 1; color: #6f9a74; background: none; border: none; cursor: pointer; }
+  .cal-day-page li.done a { color: var(--sub); text-decoration: line-through; }
+  .cal-day-page .stars { font-size: 11px; color: #e6b84c; }
+  .cal-day-page .time { min-width: 42px; font-size: 12px; color: #5b8fc7; }
+  .cal-day-page .kind { flex-shrink: 0; padding: 0 6px; font-size: 10px; line-height: 18px; color: #9a4458; background: rgba(240,180,192,.45); border-radius: 999px; }
+  .cal-day-page .empty { margin: 0; height: var(--line); font-size: 12px; color: var(--sub); }
+  .cal-day-page .empty a { color: var(--sub); }
+
+  /* 追加の行 */
+  .cal-add { display: flex; align-items: center; gap: 6px; height: var(--line); }
+  .cal-add input[type="text"], .cal-add input[type="time"] {
+    min-width: 0; height: calc(var(--line) - 2px); padding: 0 2px;
+    font: inherit; font-size: 13px; background: transparent; border: none; outline: none;
+  }
+  .cal-add input[type="text"] { flex: 1; }
+  .cal-add input[type="time"] { width: 88px; color: #5b8fc7; }
+  .cal-add input::placeholder { color: #b5b5b0; }
+  .cal-add input:focus { background: rgba(140,191,110,.08); }
+  .cal-add input[type="submit"] {
+    height: 24px; padding: 0 12px; font: inherit; font-size: 12px; line-height: 24px;
+    color: #fff; background: var(--green); border: none; border-radius: 999px; cursor: pointer;
+  }
+  .cal-add input[type="submit"]:hover { background: #76a95a; }
+
+  @media (max-width: 860px) {
+    .cal-spread { grid-template-columns: 1fr; }
+    .cal-month { border-right: none; border-bottom: 2px solid #dcdcd8; }
+    .cal-grid td { height: 62px; }
+    .chip { display: none; }
+  }
+</style>
+
+<% wdays = %w(日 月 火 水 木 金 土) %>
+<% wclass = %w(sun mon tue wed thu fri sat) %>
+
+<div class="cal">
+  <p class="cal-tag">カレンダー</p>
+
+  <div class="cal-spread">
+    <%# ===== 左：1か月 ===== %>
+    <section class="cal-month">
+      <div class="cal-head">
+        <%= link_to "← #{@month.prev_month.month}月", calendar_path(month: @month.prev_month.strftime("%Y-%m"), date: @date) %>
+        <strong><%= @month.year %>年<%= @month.month %>月</strong>
+        <%= link_to "#{@month.next_month.month}月 →", calendar_path(month: @month.next_month.strftime("%Y-%m"), date: @date) %>
+        <%= link_to "今日", calendar_path, class: "to-today" %>
+      </div>
+
+      <table class="cal-grid">
+        <thead>
+          <tr>
+            <% wdays.each_with_index do |w, i| %>
+              <th class="<%= wclass[i] %>"><%= w %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @weeks.each do |week| %>
+            <tr>
+              <% week.each do |d| %>
+                <% items = @tweets_by_day[d] || [] %>
+                <td class="<%= wclass[d.wday] %> <%= 'other' if d.month != @month.month %> <%= 'today' if d == Date.current %> <%= 'selected' if d == @date %>">
+                  <%= link_to calendar_path(date: d, month: @month.strftime("%Y-%m")), class: "cal-day" do %>
+                    <span class="num"><%= d.day %></span>
+                    <% if @diary_days.include?(d) %>
+                      <span class="diary-mark" title="日記あり">✎</span>
+                    <% end %>
+                    <% items.first(2).each do |t| %>
+                      <% is_plan = !t.start_time.seconds_since_midnight.zero? %>
+                      <span class="chip <%= 'plan' if is_plan %> <%= 'done' if t.done %>">
+                        <%= t.start_time.strftime("%-H:%M ") if is_plan %><%= t.goal.presence || "（無題）" %>
+                      </span>
+                    <% end %>
+                    <% if items.size > 2 %>
+                      <span class="chip-more">ほか<%= items.size - 2 %>件</span>
+                    <% end %>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+
+    <%# ===== 右：選んだ日のノート ===== %>
+    <section class="cal-day-page">
+      <p class="day-title">
+        <span class="date-num"><%= @date.month %> / <%= @date.day %></span>
+        <span class="date-wday <%= wclass[@date.wday] %>"><%= wdays[@date.wday] %></span>
+      </p>
+
+      <%# --- ToDo --- %>
+      <h2 class="todo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="15" rx="2"/><path d="M3 10h15M7.5 3v4M13.5 3v4M14 21l6.5-6.5 1.5 1.5L15.5 22.5H14z"/></svg>
+        <%= @date == Date.current ? "今日のToDo" : "この日のToDo" %>
+      </h2>
+      <% if @day_todos.empty? %>
+        <p class="empty">ToDoはありません</p>
+      <% else %>
+        <ul>
+          <% @day_todos.each do |t| %>
+            <li class="<%= 'done' if t.done %>">
+              <%= button_to (t.done ? "☑" : "☐"), toggle_tweet_path(t), method: :patch, class: "check" %>
+              <%= link_to (t.goal.presence || "（無題）"), edit_tweet_path(t) %>
+              <% if t.overall.to_i > 0 %><span class="stars"><%= "★" * t.overall %></span><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= form_with model: Tweet.new, url: tweets_path, class: "cal-add" do |f| %>
+        <%= f.hidden_field :start_time, value: @date.beginning_of_day.strftime("%Y-%m-%dT%H:%M") %>
+        <%= f.text_field :goal, placeholder: "＋ この日のToDoを書く", required: true %>
+        <%= f.submit "追加" %>
+      <% end %>
+
+      <%# --- 予定 --- %>
+      <h2 class="plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>
+        予定
+      </h2>
+      <% if @day_plans.empty? %>
+        <p class="empty">予定はありません</p>
+      <% else %>
+        <ul>
+          <% @day_plans.each do |t| %>
+            <li>
+              <span class="time"><%= t.start_time.strftime("%H:%M") %></span>
+              <%= link_to (t.goal.presence || "（無題）"), edit_tweet_path(t) %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= form_with model: Tweet.new, url: tweets_path, class: "cal-add" do |f| %>
+        <%= hidden_field_tag :plan_date, @date.strftime("%Y-%m-%d") %>
+        <%= time_field_tag :plan_time, "09:00", required: true %>
+        <%= f.text_field :goal, placeholder: "＋ 予定を書く", required: true %>
+        <%= f.submit "追加" %>
+      <% end %>
+
+      <%# --- 日記 --- %>
+      <h2 class="diary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 17.5V10l3-4 3 4v7.5M9 10h6M12 13v4.5"/></svg>
+        日記
+      </h2>
+      <% if @day_diaries.empty? %>
+        <p class="empty">
+          <% if @date == Date.current %>
+            <%= link_to "今日の日記を書く →", diaries_path %>
+          <% else %>
+            この日の日記はありません
+          <% end %>
+        </p>
+      <% else %>
+        <ul>
+          <% @day_diaries.each do |d| %>
+            <li>
+              <span class="kind"><%= d.kind_name %></span>
+              <%= link_to (d.title.presence || "（タイトルなし）"), edit_diary_path(d) %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
+  </div>
+</div>

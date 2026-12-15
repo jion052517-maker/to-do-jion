@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_112822) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_195000) do
   create_table "diaries", force: :cascade do |t|
     t.integer "user_id", null: false
     t.date "date"
@@ -23,7 +23,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_112822) do
     t.text "tomorrow"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "kind", default: "basic", null: false
+    t.string "thanks1"
+    t.string "thanks2"
+    t.string "thanks3"
+    t.integer "diary_template_id"
+    t.json "answers"
+    t.index ["diary_template_id"], name: "index_diaries_on_diary_template_id"
     t.index ["user_id"], name: "index_diaries_on_user_id"
+  end
+
+  create_table "diary_templates", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.text "item_names"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_diary_templates_on_user_id"
   end
 
   create_table "goals", force: :cascade do |t|
@@ -34,6 +50,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_112822) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_goals_on_user_id"
+  end
+
+  create_table "habit_checks", force: :cascade do |t|
+    t.integer "habit_id", null: false
+    t.date "date", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["habit_id", "date"], name: "index_habit_checks_on_habit_id_and_date", unique: true
+    t.index ["habit_id"], name: "index_habit_checks_on_habit_id"
+  end
+
+  create_table "habits", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "name", null: false
+    t.date "month", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "month"], name: "index_habits_on_user_id_and_month"
+    t.index ["user_id"], name: "index_habits_on_user_id"
   end
 
   create_table "memos", force: :cascade do |t|
@@ -73,8 +108,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_112822) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "diaries", "diary_templates"
   add_foreign_key "diaries", "users"
+  add_foreign_key "diary_templates", "users"
   add_foreign_key "goals", "users"
+  add_foreign_key "habit_checks", "habits"
+  add_foreign_key "habits", "users"
   add_foreign_key "memos", "users"
   add_foreign_key "tweets", "users"
 end

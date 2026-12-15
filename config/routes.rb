@@ -18,6 +18,11 @@ Rails.application.routes.draw do
   resources :memos, only: [:create, :update]
   resource  :calendar, only: [:show]                                         # /calendar
   resources :diaries,  only: [:index, :new, :create, :show, :edit, :update]  # /diaries
+    resources :habits, only: [:index, :create, :destroy] do
+    member     { patch :toggle }
+    collection { post :copy_last_month }
+  end
+  resources :diary_templates, only: [:new, :create, :edit, :update, :destroy]
   resources :users, only: [:show]
 
   get "up" => "rails/health#show", as: :rails_health_check

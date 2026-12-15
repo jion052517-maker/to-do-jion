@@ -37,5 +37,8 @@
       <% if alert %><p class="alert" style="color: #c62828;"><%= alert %></p><% end %>
       <%= yield %>
     </main>
+        <% if user_signed_in? %>
+      <%= render "shared/mochi" %>
+    <% end %>
   </body>
 </html>

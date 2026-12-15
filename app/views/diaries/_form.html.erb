@@ -1,15 +1,283 @@
-<%= form_with model: diary do |f| %>
-  <% if diary.errors.any? %>
-    <p style="color: #c62828;">この日の日記は、もう書いてあります</p>
+<%# app/views/diaries/_form.html.erb — 日記を書く（形式を選べる見開きノート） %>
+
+<style>
+  .diary { max-width: 1040px; margin: 30px auto 40px; }
+
+  /* 上の行：「日記」ラベル＋形式のタブ */
+  .diary-top { display: flex; align-items: flex-end; gap: 28px; margin-left: 28px; }
+
+  .diary-tag {
+    position: relative; display: inline-block; margin: 0 0 -6px; padding: 4px 14px;
+    font-size: 16px; font-weight: bold; color: #4f7d61;
+    background: #fff; border: 1px solid #e2e2de; border-radius: 2px; z-index: 1;
+  }
+  .diary-tag::before, .diary-tag::after { content: ""; position: absolute; width: 44px; height: 16px; }
+  .diary-tag::before { top: -8px; left: -20px; background: rgba(240,180,192,.75); transform: rotate(-28deg); }
+  .diary-tag::after { right: -28px; bottom: -8px; background: rgba(190,224,208,.85); transform: rotate(-32deg); }
+
+  /* 形式のタブ（ノートのインデックス風） */
+  .kind-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 14px; }
+  .kind-tabs a, .kind-tabs span {
+    padding: 6px 14px 4px; font-size: 13px; color: #6f6f6f; text-decoration: none;
+    background: #f1f1ec; border: 1px solid #e2e2de; border-bottom: none; border-radius: 6px 6px 0 0;
+  }
+  .kind-tabs a:hover { color: #4f7d61; background: #f7f7f2; }
+  .kind-tabs .current { font-weight: bold; color: #34466b; background: #fffef9; }
+  .kind-tabs .current.basic  { box-shadow: inset 0 3px 0 rgba(255,210,90,.9); }
+  .kind-tabs .current.thanks { box-shadow: inset 0 3px 0 rgba(240,160,180,.9); }
+  .kind-tabs .current.review { box-shadow: inset 0 3px 0 rgba(140,191,110,.9); }
+  .kind-tabs .current.custom { box-shadow: inset 0 3px 0 rgba(150,170,220,.9); }
+  .kind-tabs .make { color: #8a8a86; background: none; border-style: dashed dashed none; }
+
+  /* 見開き */
+  .diary-spread {
+    --line: 34px; --rule: #e6e6e3; --ink: #34466b; --sub: #8a8a86; --green: #8cbf6e;
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: #fffef9; border: 1px solid #eeeeea; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+  .dpage {
+    min-height: calc(var(--line) * 17);
+    padding: 0 22px var(--line);
+    line-height: var(--line);
+    color: #3b3b3b;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+  }
+  .dpage.l { border-right: 2px solid #dcdcd8; }
+  .dpage.r { padding-top: var(--line); }
+
+  .diary-spread .date {
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    margin: 0; height: var(--line);
+  }
+  /* ===== かわいい日付 ===== */
+  .date-label {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: bold; letter-spacing: 0.14em; color: #8cbf6e;
+  }
+  .date-label svg { width: 15px; height: 15px; }
+  .date-num {
+    padding: 0 14px; font-size: 17px; font-weight: bold; line-height: 26px; letter-spacing: 0.04em;
+    color: #34466b; background: #fff3c4; border-radius: 999px;
+  }
+  .date-num .slash { margin: 0 3px; font-weight: normal; color: #e6b84c; }
+  .date-wday {
+    display: inline-grid; place-items: center; width: 24px; height: 24px;
+    font-size: 12px; font-weight: bold; line-height: 1; color: #fff;
+    background: #a9d18f; border-radius: 50%;
+  }
+  .date-wday.sun { background: #eea3b2; }
+  .date-wday.sat { background: #9cc3e6; }
+  .date::before, .date::after { content: "✦"; font-size: 10px; color: #f0b4c0; }
+  .date::after { color: #9cc3e6; }
+
+  /* 見出し（マーカー付き・形式ごとに色） */
+  .diary-spread h2 {
+    width: fit-content; height: var(--line); margin: 0; padding: 0 6px 0 2px;
+    font-size: 17px; font-weight: 500; color: var(--ink);
+    background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 80%, transparent 80%);
+  }
+  .diary-spread.basic  { --marker: rgba(255,228,120,.55); }
+  .diary-spread.thanks { --marker: rgba(240,180,192,.5); }
+  .diary-spread.review { --marker: rgba(168,214,150,.55); }
+  .diary-spread.custom { --marker: rgba(170,190,235,.55); }
+
+  .diary-spread label { display: block; height: var(--line); font-size: 13px; color: var(--sub); }
+
+  .diary-spread input[type="text"],
+  .diary-spread input[type="date"],
+  .diary-spread textarea {
+    width: 100%; min-width: 0; padding: 0 2px;
+    font: inherit; font-size: 15px; line-height: var(--line); color: #3b3b3b;
+    background: transparent; border: none; outline: none;
+  }
+  .diary-spread input[type="text"],
+  .diary-spread input[type="date"] { height: calc(var(--line) - 2px); }
+  .diary-spread textarea { display: block; resize: vertical; }
+  .diary-spread .date input[type="date"] {
+    width: auto; height: 26px; padding: 0 12px; font-size: 15px; font-weight: bold; line-height: 26px;
+    color: #34466b; background: #fff3c4; border-radius: 999px; cursor: pointer;
+  }
+  .diary-spread input::placeholder, .diary-spread textarea::placeholder { color: #b5b5b0; }
+  .diary-spread input:focus, .diary-spread textarea:focus { background: rgba(140,191,110,.08); }
+
+  /* 感謝日記の ① ② ③ */
+  .thanks-row { display: grid; grid-template-columns: 26px 1fr; }
+  .thanks-row .num { font-size: 16px; color: #e08a9c; }
+
+  .diary-spread input[type="submit"] {
+    display: block; margin: 5px 0 5px auto; height: 26px; padding: 0 18px;
+    font: inherit; font-size: 13px; font-weight: bold; line-height: 26px;
+    color: #fff; background: var(--green); border: none; border-radius: 999px; cursor: pointer;
+  }
+  .diary-spread input[type="submit"]:hover { background: #76a95a; }
+
+  .diary-errors {
+    grid-column: 1 / -1; margin: 0; padding: 8px 22px; font-size: 13px; line-height: 1.6;
+    color: #c62828; background: #fdecec;
+  }
+  .diary-errors ul { margin: 0; padding-left: 1.2em; }
+
+  .edit-template { margin: 0; height: var(--line); font-size: 12px; text-align: right; }
+  .edit-template a { color: #8a8a86; }
+
+  .diary-links { margin-top: 12px; font-size: 13px; }
+  .diary-links a { color: #8a8a86; }
+  .diary-links a:hover { color: #76a95a; }
+
+  @media (max-width: 760px) {
+    .diary-top { flex-wrap: wrap; gap: 10px; }
+    .diary-spread { grid-template-columns: 1fr; }
+    .dpage.l { border-right: none; border-bottom: 2px solid #dcdcd8; }
+    .dpage.r { padding-top: 0; }
+  }
+</style>
+
+<div class="diary">
+  <div class="diary-top">
+    <p class="diary-tag">日記</p>
+
+    <%# 形式のタブ：新しく書くときは切りかえられる。編集のときは今の形式だけ表示 %>
+    <nav class="kind-tabs">
+      <%# 最初からある形式 %>
+      <% Diary::KINDS.each do |key, name| %>
+        <% if !diary.custom? && key == diary.kind %>
+          <span class="current <%= key %>"><%= name %></span>
+        <% elsif diary.new_record? %>
+          <%= link_to name, new_diary_path(kind: key) %>
+        <% end %>
+      <% end %>
+
+      <%# 自分で作った形式 %>
+      <% current_user.diary_templates.order(:created_at).each do |t| %>
+        <% if diary.custom? && diary.diary_template_id == t.id %>
+          <span class="current custom"><%= t.name %></span>
+        <% elsif diary.new_record? %>
+          <%= link_to t.name, new_diary_path(template_id: t.id) %>
+        <% end %>
+      <% end %>
+      <% if diary.custom? && diary.diary_template.nil? %>
+        <span class="current custom">自分の形式</span>
+      <% end %>
+
+      <% if diary.new_record? %>
+        <%= link_to "＋ 形式を作る", new_diary_template_path, class: "make" %>
+      <% end %>
+    </nav>
+  </div>
+
+  <%= form_with model: diary, class: "diary-spread #{diary.kind}" do |f| %>
+    <%= f.hidden_field :kind %>
+    <%= f.hidden_field :diary_template_id %>
+
+    <% if diary.errors.any? %>
+      <div class="diary-errors">
+        <ul>
+          <% diary.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if diary.kind == "thanks" %>
+      <%# ===== 感謝日記 ===== %>
+      <section class="dpage l">
+        <p class="date"><span class="date-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8"/><path d="M12 13c-3.5 0-5.5-2.2-5.5-5.5 3.3 0 5.5 2 5.5 5.5zM12 12c0-3.6 2.3-5.8 5.8-5.8 0 3.6-2.2 5.8-5.8 5.8z"/></svg>Date</span><%= f.date_field :date %></p>
+        <%= f.label :title, "タイトル" %>
+        <%= f.text_field :title, placeholder: "今日をひとことで" %>
+
+        <h2>今日のありがとう</h2>
+        <% [["①", :thanks1], ["②", :thanks2], ["③", :thanks3]].each do |num, field| %>
+          <div class="thanks-row">
+            <span class="num"><%= num %></span>
+            <%= f.text_area field, rows: 3, placeholder: "ありがたかったこと・うれしかったこと" %>
+          </div>
+        <% end %>
+      </section>
+
+      <section class="dpage r">
+        <h2>感じたこと</h2>
+        <%= f.text_area :body, rows: 14, placeholder: "ありがとうを書いてみて、気づいたこと" %>
+        <%= f.submit "日記を保存" %>
+      </section>
+
+    <% elsif diary.kind == "review" %>
+      <%# ===== ふりかえり ===== %>
+      <section class="dpage l">
+        <p class="date"><span class="date-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8"/><path d="M12 13c-3.5 0-5.5-2.2-5.5-5.5 3.3 0 5.5 2 5.5 5.5zM12 12c0-3.6 2.3-5.8 5.8-5.8 0 3.6-2.2 5.8-5.8 5.8z"/></svg>Date</span><%= f.date_field :date %></p>
+        <%= f.label :title, "タイトル" %>
+        <%= f.text_field :title, placeholder: "今日をひとことで" %>
+
+        <h2>ふりかえり</h2>
+        <%= f.label :good, "うまくいったこと" %>
+        <%= f.text_area :good, rows: 4 %>
+        <%= f.label :bad, "だめだったこと" %>
+        <%= f.text_area :bad, rows: 4 %>
+      </section>
+
+      <section class="dpage r">
+        <h2>つぎに向けて</h2>
+        <%= f.label :improve, "改善すること（方法）" %>
+        <%= f.text_area :improve, rows: 6 %>
+        <%= f.label :tomorrow, "明日やること" %>
+        <%= f.text_area :tomorrow, rows: 4 %>
+        <%= f.submit "日記を保存" %>
+      </section>
+
+    <% elsif diary.custom? %>
+      <%# ===== 自分で作った形式 ===== %>
+      <% items = diary.custom_items %>
+      <% half = (items.size / 2.0).ceil %>
+      <% left_items, right_items = items.first(half), items.drop(half) %>
+      <section class="dpage l">
+        <p class="date"><span class="date-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8"/><path d="M12 13c-3.5 0-5.5-2.2-5.5-5.5 3.3 0 5.5 2 5.5 5.5zM12 12c0-3.6 2.3-5.8 5.8-5.8 0 3.6-2.2 5.8-5.8 5.8z"/></svg>Date</span><%= f.date_field :date %></p>
+        <%= f.label :title, "タイトル" %>
+        <%= f.text_field :title, placeholder: "今日をひとことで" %>
+
+        <h2><%= diary.kind_name %></h2>
+        <% left_items.each_with_index do |item, i| %>
+          <%= label_tag "answer_l#{i}", item %>
+          <%= text_area_tag "diary[answers][#{item}]", diary.answer_for(item), id: "answer_l#{i}", rows: 3 %>
+        <% end %>
+      </section>
+
+      <section class="dpage r">
+        <% right_items.each_with_index do |item, i| %>
+          <%= label_tag "answer_r#{i}", item %>
+          <%= text_area_tag "diary[answers][#{item}]", diary.answer_for(item), id: "answer_r#{i}", rows: 3 %>
+        <% end %>
+        <% if diary.diary_template %>
+          <p class="edit-template"><%= link_to "この形式の項目を変える", edit_diary_template_path(diary.diary_template) %></p>
+        <% end %>
+        <%= f.submit "日記を保存" %>
+      </section>
+
+    <% else %>
+      <%# ===== 基本の日記 ===== %>
+      <section class="dpage l">
+        <p class="date"><span class="date-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8"/><path d="M12 13c-3.5 0-5.5-2.2-5.5-5.5 3.3 0 5.5 2 5.5 5.5zM12 12c0-3.6 2.3-5.8 5.8-5.8 0 3.6-2.2 5.8-5.8 5.8z"/></svg>Date</span><%= f.date_field :date %></p>
+        <%= f.label :title, "タイトル" %>
+        <%= f.text_field :title, placeholder: "今日をひとことで" %>
+
+        <h2>今日のこと</h2>
+        <%= f.text_area :body, rows: 12, placeholder: "今日あったこと、感じたことを自由に書く" %>
+      </section>
+
+      <section class="dpage r">
+        <h2>ひとこと</h2>
+        <%= f.label :learned, "学んだこと" %>
+        <%= f.text_area :learned, rows: 5 %>
+        <%= f.label :tomorrow, "明日やること" %>
+        <%= f.text_area :tomorrow, rows: 5 %>
+        <%= f.submit "日記を保存" %>
+      </section>
+    <% end %>
   <% end %>
 
-  <p><%= f.date_field :date %></p>
-  <p><%= f.label :title, "今日のひとこと" %><br><%= f.text_field :title %></p>
-  <p><%= f.label :body, "本文" %><br><%= f.text_area :body, rows: 8 %></p>
-  <p><%= f.label :learned, "今日学んだこと" %><br><%= f.text_area :learned, rows: 2 %></p>
-  <p><%= f.label :good, "よかったこと" %><br><%= f.text_area :good, rows: 2 %></p>
-  <p><%= f.label :bad, "失敗したこと" %><br><%= f.text_area :bad, rows: 2 %></p>
-  <p><%= f.label :improve, "改善すること" %><br><%= f.text_area :improve, rows: 2 %></p>
-  <p><%= f.label :tomorrow, "明日やること" %><br><%= f.text_area :tomorrow, rows: 2 %></p>
-  <%= f.submit "書けた！保存する" %>
-<% end %>
+  <div class="diary-links">
+    <%= link_to "← 日記のトップ", diaries_path %>
+  </div>
+
+  <%# ===== これまでの日記（一番下） ===== %>
+  <%= render "diaries/past_list", diaries: @diaries, current: diary %>
+</div>

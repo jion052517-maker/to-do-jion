@@ -1,0 +1,91 @@
+<%# app/views/diary_templates/_form.html.erb — 自分の日記の形式を作る・変える %>
+
+<style>
+  .tpl { max-width: 640px; margin: 30px auto 40px; }
+
+  .tpl-tag {
+    position: relative; display: inline-block; margin: 0 0 -6px 28px; padding: 4px 14px;
+    font-size: 16px; font-weight: bold; color: #4f7d61;
+    background: #fff; border: 1px solid #e2e2de; border-radius: 2px; z-index: 1;
+  }
+  .tpl-tag::before, .tpl-tag::after { content: ""; position: absolute; width: 44px; height: 16px; }
+  .tpl-tag::before { top: -8px; left: -20px; background: rgba(240,180,192,.75); transform: rotate(-28deg); }
+  .tpl-tag::after { right: -28px; bottom: -8px; background: rgba(190,224,208,.85); transform: rotate(-32deg); }
+
+  .tpl-paper {
+    --line: 34px;
+    padding: var(--line) 28px;
+    line-height: var(--line);
+    color: #3b3b3b;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), #e6e6e3 calc(var(--line) - 1px), #e6e6e3 var(--line)),
+      #fffef9;
+    border: 1px solid #eeeeea;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+
+  .tpl-paper label { display: block; height: var(--line); font-size: 13px; color: #8a8a86; }
+  .tpl-paper .hint { margin: 0; height: var(--line); font-size: 12px; color: #b5b5b0; }
+
+  .tpl-paper input[type="text"], .tpl-paper textarea {
+    width: 100%; padding: 0 2px; font: inherit; font-size: 15px; line-height: var(--line);
+    color: #3b3b3b; background: transparent; border: none; outline: none;
+  }
+  .tpl-paper input[type="text"] { height: calc(var(--line) - 2px); }
+  .tpl-paper textarea { display: block; resize: vertical; }
+  .tpl-paper input::placeholder, .tpl-paper textarea::placeholder { color: #c4c4be; }
+  .tpl-paper input:focus, .tpl-paper textarea:focus { background: rgba(140,191,110,.08); }
+
+  .tpl-actions { display: flex; justify-content: space-between; align-items: center; height: var(--line); margin-top: var(--line); }
+  .tpl-actions a { font-size: 13px; color: #8a8a86; }
+  .tpl-paper input[type="submit"] {
+    height: 26px; padding: 0 18px; font: inherit; font-size: 13px; font-weight: bold; line-height: 26px;
+    color: #fff; background: #8cbf6e; border: none; border-radius: 999px; cursor: pointer;
+  }
+  .tpl-paper input[type="submit"]:hover { background: #76a95a; }
+
+  .tpl-errors { margin: 0 0 8px; padding: 6px 12px; font-size: 13px; line-height: 1.6; color: #c62828; background: #fdecec; }
+  .tpl-errors ul { margin: 0; padding-left: 1.2em; }
+
+  .tpl-delete { margin-top: 10px; text-align: right; font-size: 12px; }
+  .tpl-delete button { font: inherit; color: #b0b0aa; background: none; border: none; text-decoration: underline; cursor: pointer; }
+  .tpl-delete button:hover { color: #c62828; }
+</style>
+
+<div class="tpl">
+  <p class="tpl-tag"><%= template.new_record? ? "日記の形式を作る" : "日記の形式を変える" %></p>
+
+  <div class="tpl-paper">
+    <%= form_with model: template do |f| %>
+      <% if template.errors.any? %>
+        <div class="tpl-errors">
+          <ul>
+            <% template.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <%= f.label :name, "形式の名前" %>
+      <%= f.text_field :name, placeholder: "例：ごはん日記、読書日記、バイト日記", maxlength: 20 %>
+
+      <%= f.label :item_names, "書く項目（1行に1つ・#{DiaryTemplate::MAX_ITEMS}個まで）" %>
+      <%= f.text_area :item_names, rows: DiaryTemplate::MAX_ITEMS,
+                      placeholder: "例：\n今日食べたもの\nいちばんおいしかったもの\n明日食べたいもの" %>
+      <p class="hint">項目の順番どおりに、日記の左のページ → 右のページに並びます</p>
+
+      <div class="tpl-actions">
+        <%= link_to "← 日記にもどる", diaries_path %>
+        <%= f.submit template.new_record? ? "この形式を作る" : "保存する" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if template.persisted? %>
+    <div class="tpl-delete">
+      <%= button_to "この形式を削除する", diary_template_path(template), method: :delete,
+                    form: { data: { turbo_confirm: "「#{template.name}」を削除しますか？（書いた日記は残ります）" } } %>
+    </div>
+  <% end %>
+</div>

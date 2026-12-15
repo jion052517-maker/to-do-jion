@@ -8,4 +8,6 @@ class User < ApplicationRecord
   has_one  :goal,    dependent: :destroy
   has_many :memos,   dependent: :destroy   # メモ（1日1つ）
   has_many :diaries, dependent: :destroy   # ← 追加：日記（1日1つ）
+  has_many :habits, dependent: :destroy
+  has_many :diary_templates, dependent: :destroy
 end
